@@ -155,8 +155,8 @@
   map_label: "★ 大研北门（示例锚点）"
   city: lijiang
   cat: hotel
-  lon: 100.2361
-  lat: 26.8768
+  lon: 100.23380
+  lat: 26.87585
   badge: 住宿锚点
   from_hotel: 行程起点
   desc: 公开样例住宿锚点，位于丽江古城标志性大水车北门附近，方便演示双城自动切换。
@@ -167,8 +167,8 @@
   short: 丽江木府
   city: lijiang
   cat: spot
-  lon: 100.2345
-  lat: 26.8673
+  lon: 100.23328
+  lat: 26.86937
   badge: 核心人文
   from_hotel: 步行约 18 分钟
   desc: 丽江纳西族木氏土司府邸，融合中原礼制建筑与纳西山水布局。
@@ -181,8 +181,8 @@
   short: 黑龙潭
   city: lijiang
   cat: spot
-  lon: 100.2342
-  lat: 26.8832
+  lon: 100.23496
+  lat: 26.88297
   badge: 雪山倒影
   from_hotel: 步行约 12 分钟
   desc: 清晨玉龙雪山倒映在潭水锁翠桥后的经典观景点。
@@ -195,8 +195,8 @@
   short: 束河古镇
   city: lijiang
   cat: spot
-  lon: 100.2038
-  lat: 26.9212
+  lon: 100.20481
+  lat: 26.91681
   badge: 清静古镇
   from_hotel: 打车约 15 分钟
   desc: 茶马古道重要集镇，街巷宽阔、人流较安静，适合慢节奏闲逛。
@@ -211,8 +211,8 @@
   cat: food
   sub_type: snack
   top_pick: true
-  lon: 100.2330
-  lat: 26.8648
+  lon: 100.23559
+  lat: 26.86673
   badge: 本地市集
   from_hotel: 步行约 20 分钟
   desc: 丽江本地人日常采购的农贸市场，早间聚集现做鸡豆凉粉、饵块与新鲜高原水果。
@@ -226,8 +226,8 @@
   city: lijiang
   cat: food
   sub_type: hotpot
-  lon: 100.2415
-  lat: 26.8838
+  lon: 100.22391
+  lat: 26.88771
   badge: 特色火锅
   from_hotel: 打车约 10 分钟
   desc: 丽江新城方向聚集多家老牌腊排骨火锅店，汤底咸鲜醇厚。
@@ -240,8 +240,8 @@
   city: lijiang
   cat: food
   sub_type: cafe
-  lon: 100.2182
-  lat: 26.9600
+  lon: 100.21667
+  lat: 26.95482
   badge: 观景咖啡
   from_hotel: 打车约 22 分钟
   desc: 沿着面向玉龙雪山的街巷有多家露台咖啡馆，晴日视野开阔。
@@ -254,8 +254,8 @@
   city: lijiang
   cat: shop
   sub_type: craft
-  lon: 100.2336
-  lat: 26.8685
+  lon: 100.23360
+  lat: 26.87070
   badge: 纳西非遗
   from_hotel: 距木府步行约 5 分钟
   desc: 采用当地构树皮手工抄造的纳西东巴纸，韧性好且带自然纤维纹理。
@@ -267,8 +267,8 @@
   short: 丽江站
   city: lijiang
   cat: transit
-  lon: 100.2562
-  lat: 26.8091
+  lon: 100.25205
+  lat: 26.81025
   badge: 交通枢纽
   from_hotel: 打车约 20 分钟
   desc: 丽江对外铁路枢纽，站前公交与网约车接驳方便。
