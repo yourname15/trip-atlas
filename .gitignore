@@ -1,0 +1,13 @@
+dist/
+.cache/
+trips/local/
+qa_shots/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+*.bak*
+.DS_Store
+Thumbs.db

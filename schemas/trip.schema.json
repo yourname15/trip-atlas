@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/yourname15/trip-atlas/schemas/trip.schema.json",
+  "title": "TripAtlas Trip Config",
+  "type": "object",
+  "required": ["id", "title", "provider", "views"],
+  "additionalProperties": true,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "subtitle": { "type": "string" },
+    "provider": { "type": "string", "enum": ["gaode", "esri", "osm"] },
+    "input_crs": { "type": "string", "enum": ["GCJ-02", "WGS-84"] },
+    "default_view": { "type": "string" },
+    "bounds": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "type": "number" }
+    },
+    "min_z": { "type": "number", "minimum": 1, "maximum": 18 },
+    "max_z": { "type": "number", "minimum": 2, "maximum": 19 },
+    "notes_tab_label": { "type": "string" },
+    "cities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "home_poi": { "type": "string" }
+        }
+      }
+    },
+    "views": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "lon", "lat", "z"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+          "lat": { "type": "number", "minimum": -85, "maximum": 85 },
+          "z": { "type": "number", "minimum": 1, "maximum": 19 }
+        }
+      }
+    },
+    "plates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "bbox", "z"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "bbox": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": { "type": "number" }
+          },
+          "z": { "type": "integer", "minimum": 1, "maximum": 18 },
+          "min_z": { "type": "number", "minimum": 0 },
+          "max_dim": { "type": "integer", "minimum": 256, "maximum": 4096 },
+          "quality": { "type": "integer", "minimum": 30, "maximum": 95 }
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "pts", "mode", "label"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "pts": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+          "mode": { "type": "string", "enum": ["walk", "taxi", "shuttle", "transit", "avoid"] },
+          "label": { "type": "string" },
+          "dist": { "type": "string" },
+          "tip": { "type": "string" },
+          "city": { "type": "string" },
+          "days": { "type": "array", "items": { "type": "integer" } },
+          "bend": { "type": "number" },
+          "dash": { "type": "boolean" }
+        }
+      }
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "title", "items"],
+        "properties": {
+          "id": { "type": "integer" },
+          "label": { "type": "string" },
+          "view": { "type": "string" },
+          "title": { "type": "string" },
+          "sub": { "type": "string" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["time", "title", "poi"],
+              "properties": {
+                "time": { "type": "string" },
+                "title": { "type": "string" },
+                "sub": { "type": "string" },
+                "poi": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "file"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "meta": { "type": "string" },
+          "note": { "type": "string" },
+          "file": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "trivia": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "body"],
+        "properties": {
+          "title": { "type": "string" },
+          "body": { "type": "string" }
+        }
+      }
+    },
+    "compare_tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["headers", "rows"],
+        "properties": {
+          "title": { "type": "string" },
+          "headers": { "type": "array", "items": { "type": "string" } },
+          "rows": {
+            "type": "array",
+            "items": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "callouts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "body"],
+        "properties": {
+          "title": { "type": "string" },
+          "body": { "type": "string" },
+          "tone": { "type": "string", "enum": ["info", "warn", "gold"] }
+        }
+      }
+    },
+    "checklist": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tag", "title", "url"],
+        "properties": {
+          "tag": { "type": "string" },
+          "title": { "type": "string" },
+          "url": { "type": "string" }
+        }
+      }
+    },
+    "credits": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "search_placeholder": { "type": "string" },
+    "notes_search_placeholder": { "type": "string" }
+  }
+}

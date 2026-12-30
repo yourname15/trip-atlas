@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trip-atlas"
+version = "0.1.0"
+description = "Offline-first single-file interactive travel map builder with multi-CRS (GCJ-02/WGS-84) support and built-in visual coordinate calibrator."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "Pillow>=9.5",
+    "PyYAML>=6.0",
+    "jsonschema>=4.18",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+]
+
+[project.scripts]
+trip-atlas = "tripatlas.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tripatlas = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

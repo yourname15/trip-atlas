@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="day">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<title>__TITLE__</title>
+<style>
+  :root {
+    --paper: #F7F3EA;
+    --glass: rgba(248, 244, 236, 0.93);
+    --surface: #FFFDF8;
+    --surface-alt: #EFE9DC;
+    --ink: #1A2322;
+    --ink-soft: #4A5653;
+    --line: rgba(29, 67, 99, 0.16);
+    --indigo: #1D4363;
+    --indigo-deep: #10263A;
+    --teal: #166C68;
+    --teal-bg: #E6F3F1;
+    --vermilion: #B83B2A;
+    --vermilion-bg: #FCECE9;
+    --gold: #A87624;
+    --gold-bg: #FBF4E4;
+    --walk: #15803D;
+    --taxi: #1D4ED8;
+    --shuttle: #0F766E;
+    --transit: #7C3AED;
+    --avoid: #B91C1C;
+    --hotel: #B83B2A;
+    --food: #C65F29;
+    --shadow: 0 10px 28px rgba(16, 38, 58, 0.14);
+    --shadow-sm: 0 4px 12px rgba(16, 38, 58, 0.12);
+    --serif: "Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --panel-w: 380px;
+  }
+  [data-theme="night"] {
+    --paper: #0F171E;
+    --glass: rgba(16, 25, 34, 0.93);
+    --surface: #17232E;
+    --surface-alt: #1F2F3D;
+    --ink: #EEE8DC;
+    --ink-soft: #B2BDC5;
+    --line: rgba(226, 232, 240, 0.15);
+    --indigo: #88BCE5;
+    --indigo-deep: #091118;
+    --teal: #5CC4BC;
+    --teal-bg: rgba(22, 108, 104, 0.28);
+    --vermilion: #EC8273;
+    --vermilion-bg: rgba(184, 59, 42, 0.25);
+    --gold: #E4BD70;
+    --gold-bg: rgba(168, 118, 36, 0.24);
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.36);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+    font-family: var(--sans); background: #E9E4D8; color: var(--ink);
+    font-size: 14px; line-height: 1.5;
+  }
+  [data-theme="night"] body { background: #0B1218; }
+  button { font-family: inherit; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* Full-Viewport Map Stage */
+  #mapStage {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #EDE8DC; touch-action: none; cursor: grab;
+    user-select: none;
+  }
+  #mapStage.dragging { cursor: grabbing; }
+  #mapStage.picking, #mapStage.adding-pin { cursor: crosshair; }
+  [data-theme="night"] #mapStage { background: #0F171E; }
+  #plateLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; isolation: isolate; }
+  #tileLayer  { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; isolation: isolate; }
+  #routeSvg   { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 4; pointer-events: none; }
+  #pinLayer   { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+  #labelLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 8; }
+
+  #plateLayer img, #tileLayer img {
+    position: absolute; left: 0; top: 0; width: 256px; height: 256px;
+    transform-origin: 0 0; max-width: none; pointer-events: none;
+    will-change: transform;
+  }
+  [data-theme="night"] #plateLayer, [data-theme="night"] #tileLayer {
+    filter: brightness(0.76) contrast(1.06) saturate(0.78) hue-rotate(6deg);
+  }
+
+  .route-hit { fill: none; stroke: transparent; stroke-width: 20; cursor: pointer; pointer-events: stroke; }
+  .route-halo { fill: none; stroke: #FFFFFF; stroke-opacity: 0.92; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  [data-theme="night"] .route-halo { stroke: #0F171E; stroke-opacity: 0.86; }
+  .route-core { fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+  .route-flow { animation: dashMove 1.9s linear infinite; }
+  @keyframes dashMove { to { stroke-dashoffset: -28; } }
+  .route-pill {
+    position: absolute; left: 0; top: 0; transform-origin: 50% 50%;
+    pointer-events: auto; cursor: pointer; white-space: nowrap;
+    font-size: 11px; font-weight: 800; color: #FFFFFF;
+    padding: 3px 9px; border-radius: 999px; border: 1.5px solid #FFFFFF;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.24); will-change: transform;
+  }
+
+  /* Cartographic Pins */
+  .poi-pin {
+    position: absolute; left: 0; top: 0; transform-origin: 50% 50%;
+    width: 19px; height: 19px; border-radius: 50%;
+    border: 1.6px solid rgba(255, 253, 248, 0.96); color: #FFFFFF;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9.5px; font-weight: 800; box-shadow: 0 1.5px 5px rgba(15,23,42,0.28);
+    pointer-events: auto; cursor: pointer;
+    transition: box-shadow .16s ease, opacity .14s ease;
+    will-change: transform;
+  }
+  body.edit-mode .poi-pin { cursor: move; }
+  .poi-pin.hotel { width: 24px; height: 24px; font-size: 11px; background: #B83B2A; border-width: 2px; z-index: 14; box-shadow: 0 2px 7px rgba(184,59,42,0.36); }
+  .poi-pin.hotel::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%;
+    border: 1.5px solid rgba(184, 59, 42, 0.34); pointer-events: none;
+  }
+  .poi-pin.spot { background: #2B4D6C; }
+  .poi-pin.food { background: #C65F29; width: 17px; height: 17px; font-size: 8.8px; border-width: 1.4px; }
+  .poi-pin.shop { background: #A87624; width: 18px; height: 18px; font-size: 9px; border-width: 1.5px; }
+  .poi-pin.transit { background: #6D4AA3; }
+  .poi-pin.avoid { background: #B23A3A; width: 17px; height: 17px; font-size: 9px; }
+  #mapStage.cat-spot .poi-pin.spot,
+  #mapStage.cat-food .poi-pin.food,
+  #mapStage.cat-shop .poi-pin.shop,
+  #mapStage.cat-avoid .poi-pin.avoid {
+    width: 21px; height: 21px; font-size: 10px; border-width: 1.8px;
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.34);
+  }
+  .poi-pin.top-pick { border-color: #FDE047; box-shadow: 0 0 0 1.5px rgba(180,83,9,0.55), 0 2px 7px rgba(15,23,42,0.34); }
+  .poi-pin.edited { outline: 2px dashed #0D9488; outline-offset: 2px; }
+  .poi-pin.sel { z-index: 22; box-shadow: 0 0 0 4px rgba(242, 210, 139, 0.92), 0 4px 12px rgba(16,38,58,0.38); }
+  .poi-pin.ep-a { z-index: 24; width: 24px; height: 24px; font-size: 11px; background: #0F766E !important; box-shadow: 0 0 0 4px rgba(20,184,166,0.38), 0 4px 12px rgba(15,23,42,0.36); }
+  .poi-pin.ep-b { z-index: 24; width: 24px; height: 24px; font-size: 11px; background: #B83B2A !important; box-shadow: 0 0 0 4px rgba(220,38,38,0.36), 0 4px 12px rgba(15,23,42,0.36); }
+
+  /* Haloed Map Labels */
+  .poi-lbl {
+    position: absolute; left: 0; top: 0; transform-origin: 0 0;
+    pointer-events: auto; cursor: pointer;
+    background: transparent; color: #162B3C; border: none; border-radius: 5px;
+    padding: 1px 4px; font-size: 11px; font-weight: 800; letter-spacing: 0.2px;
+    white-space: nowrap; line-height: 1.25; will-change: transform;
+    text-shadow:
+      -1.2px -1.2px 0 rgba(255,253,248,0.96), 1.2px -1.2px 0 rgba(255,253,248,0.96),
+      -1.2px  1.2px 0 rgba(255,253,248,0.96), 1.2px  1.2px 0 rgba(255,253,248,0.96),
+       0 -1.6px 0 rgba(255,253,248,0.96), 0 1.6px 0 rgba(255,253,248,0.96),
+      -1.6px 0 0 rgba(255,253,248,0.96), 1.6px 0 0 rgba(255,253,248,0.96),
+      0 1px 3px rgba(16,38,58,0.18);
+  }
+  [data-theme="night"] .poi-lbl {
+    color: #F3EDE0;
+    text-shadow:
+      -1.2px -1.2px 0 rgba(12,20,28,0.96), 1.2px -1.2px 0 rgba(12,20,28,0.96),
+      -1.2px  1.2px 0 rgba(12,20,28,0.96), 1.2px  1.2px 0 rgba(12,20,28,0.96),
+      0 1px 3px rgba(0,0,0,0.6);
+  }
+  #mapStage.cat-spot .poi-lbl.spot,
+  .poi-lbl.food, .poi-lbl.shop {
+    background: rgba(255, 253, 248, 0.90); border: 1px solid rgba(29, 67, 99, 0.14);
+    padding: 1px 5px; border-radius: 5px; text-shadow: none;
+    box-shadow: 0 1px 4px rgba(16, 38, 58, 0.14); font-size: 10.6px;
+  }
+  #mapStage.cat-spot .poi-lbl.spot { color: #1D4363; }
+  .poi-lbl.food { color: #8A3210; }
+  .poi-lbl.shop { color: #6E4910; }
+  [data-theme="night"] #mapStage.cat-spot .poi-lbl.spot,
+  [data-theme="night"] .poi-lbl.food, [data-theme="night"] .poi-lbl.shop {
+    background: rgba(16, 25, 34, 0.90); border-color: rgba(255,255,255,0.16);
+  }
+  [data-theme="night"] #mapStage.cat-spot .poi-lbl.spot { color: #A5D0F5; }
+  [data-theme="night"] .poi-lbl.food { color: #FDBA74; }
+  [data-theme="night"] .poi-lbl.shop { color: #F5D28A; }
+  .poi-lbl.avoid { color: #991B1B; }
+  .poi-lbl.hotel {
+    background: rgba(254, 242, 242, 0.94); color: #991B1B;
+    border: 1px solid rgba(184, 59, 42, 0.48); padding: 2px 6px;
+    font-size: 11px; text-shadow: none; box-shadow: 0 2px 6px rgba(16,38,58,0.16);
+  }
+  [data-theme="night"] .poi-lbl.hotel { background: rgba(75, 21, 24, 0.94); color: #FFE4E6; border-color: #F87171; }
+  .poi-lbl.sel {
+    background: #10263A; color: #F9E3A6; border: 1px solid #F2D28B;
+    padding: 2px 7px; font-size: 11.4px; text-shadow: none; box-shadow: 0 3px 10px rgba(16,38,58,0.28);
+  }
+  .poi-lbl.ep { background: #0F766E; color: #FFFFFF; border: 1px solid #FFFFFF; padding: 2px 7px; font-size: 11px; text-shadow: none; box-shadow: 0 2px 8px rgba(0,0,0,0.24); }
+  .poi-lbl.ep-b { background: #B83B2A; color: #FFFFFF; border: 1px solid #FFFFFF; padding: 2px 7px; font-size: 11px; text-shadow: none; box-shadow: 0 2px 8px rgba(0,0,0,0.24); }
+
+  /* Floating Top Bar */
+  .top-bar {
+    position: fixed; top: 10px; left: calc(var(--panel-w) + 22px); right: 12px;
+    z-index: 30; display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    transition: left .22s ease;
+  }
+  body.panel-closed .top-bar { left: 60px; }
+  .bar-row {
+    display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    pointer-events: auto; padding: 1px 0;
+  }
+  .bar-row::-webkit-scrollbar { display: none; }
+  .chip-group {
+    display: flex; align-items: center; gap: 4px; flex: 0 0 auto;
+    background: var(--glass); border: 1px solid var(--line);
+    border-radius: 999px; padding: 3px 4px; box-shadow: var(--shadow-sm);
+    backdrop-filter: blur(12px);
+  }
+  .chip {
+    flex: 0 0 auto; border: none; background: transparent; color: var(--ink);
+    font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 999px;
+    white-space: nowrap; transition: background .14s ease, color .14s ease;
+  }
+  .chip:hover { background: rgba(29, 67, 99, 0.09); }
+  .chip.active { background: var(--indigo-deep); color: #F9E3A6; }
+  [data-theme="night"] .chip.active { background: #2B5B84; color: #FFF8E7; }
+  .chip.spot-btn.active { background: var(--indigo); color: #FFFFFF; }
+  .chip.food-btn.active { background: var(--food); color: #FFFFFF; }
+  .chip.shop-btn.active { background: var(--gold); color: #FFFFFF; }
+  .chip.avoid-btn.active { background: var(--avoid); color: #FFFFFF; }
+  .standalone-pill {
+    background: var(--glass); border: 1.5px solid rgba(22,108,104,0.45); color: var(--teal);
+    box-shadow: var(--shadow-sm); backdrop-filter: blur(12px); padding: 6px 10px;
+  }
+  .standalone-pill.active { background: var(--vermilion); border-color: var(--vermilion); color: #FFFFFF; }
+
+  /* Calibrator Bar (?edit=1) */
+  #editBar {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 50;
+    background: rgba(16, 38, 58, 0.96); color: #F9E3A6; border: 1.5px solid #F2D28B;
+    border-radius: 999px; padding: 6px 10px 6px 14px; box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700;
+    max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center;
+  }
+  #editBar button {
+    border: 1px solid rgba(242,210,139,0.5); background: rgba(255,255,255,0.1); color: #FFF8E7;
+    border-radius: 999px; padding: 4px 10px; font-size: 11.4px; font-weight: 800;
+  }
+  #editBar button.primary { background: #0F766E; border-color: #5EEAD4; color: #FFFFFF; }
+  #editBar button.active { background: #B83B2A; border-color: #FCA5A5; color: #FFFFFF; }
+
+  /* Two-point Picking Prompt */
+  #pickBanner {
+    position: fixed; top: 96px; left: calc(var(--panel-w) + 22px); z-index: 33;
+    background: #0F766E; color: #FFFFFF; border-radius: 999px;
+    padding: 6px 8px 6px 14px; box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 8px; font-size: 12.2px; font-weight: 800;
+    max-width: calc(100vw - var(--panel-w) - 82px);
+  }
+  body.panel-closed #pickBanner { left: 20px; }
+  #pickBanner button {
+    border: none; background: rgba(255,255,255,0.22); color: #FFFFFF;
+    border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 800; flex: 0 0 auto;
+  }
+
+  /* Active Route Banner */
+  #routeBanner {
+    position: fixed; left: calc(var(--panel-w) + 22px); bottom: 20px; z-index: 32;
+    max-width: min(440px, calc(100vw - var(--panel-w) - 108px));
+    background: var(--surface); border: 1.5px solid var(--line); border-left: 5px solid var(--teal);
+    border-radius: 12px; padding: 10px 13px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  body.panel-closed #routeBanner { left: 20px; }
+  body.edit-mode #routeBanner { bottom: 68px; }
+  .rb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .rb-title { font-weight: 800; font-size: 13.4px; color: var(--ink); line-height: 1.35; }
+  .rb-sub { font-size: 12px; color: var(--ink-soft); line-height: 1.45; }
+  .rb-close { border: none; background: transparent; color: var(--ink-soft); font-size: 16px; line-height: 1; padding: 1px 4px; flex: 0 0 auto; }
+  .rb-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* Right Floating Controls */
+  .map-ctrl {
+    position: fixed; right: 12px; top: 96px; z-index: 31;
+    display: flex; flex-direction: column; gap: 7px; align-items: flex-end;
+  }
+  .ctrl-card {
+    background: var(--glass); border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm);
+    backdrop-filter: blur(12px); display: flex; flex-direction: column;
+  }
+  .ctrl-btn {
+    width: 38px; height: 35px; border: none; background: transparent;
+    color: var(--ink); font-size: 15px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    border-bottom: 1px solid var(--line);
+  }
+  .ctrl-btn:last-child { border-bottom: none; }
+  .ctrl-btn:hover { background: rgba(29, 67, 99, 0.08); }
+  .ctrl-more { width: 38px; height: 34px; font-size: 11.5px; font-weight: 800; }
+
+  .popover {
+    position: fixed; right: 58px; top: 184px; z-index: 35;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 13px;
+    padding: 12px 13px; box-shadow: var(--shadow); width: 238px; font-size: 12px;
+  }
+  .pop-title { font-family: var(--serif); font-weight: 800; color: var(--indigo); margin: 8px 0 5px; font-size: 13px; }
+  .pop-title:first-child { margin-top: 0; }
+  .mode-opt {
+    display: block; width: 100%; text-align: left; border: 1px solid var(--line);
+    background: var(--surface-alt); color: var(--ink); border-radius: 8px;
+    padding: 6px 9px; margin-bottom: 5px; font-size: 11.8px; font-weight: 700;
+  }
+  .mode-opt.active { background: var(--indigo-deep); color: #F9E3A6; border-color: var(--indigo-deep); }
+  .pop-switch {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 8px; border-radius: 8px; background: var(--surface-alt);
+    margin: 5px 0; cursor: pointer; font-weight: 700; font-size: 12px;
+  }
+  .pop-switch input { accent-color: var(--teal); width: 15px; height: 15px; }
+  .leg-item { display: flex; align-items: center; gap: 7px; margin: 4px 0; font-size: 11.5px; color: var(--ink-soft); }
+  .leg-line { display: inline-block; width: 18px; height: 4px; border-radius: 2px; flex: 0 0 auto; }
+
+  /* Compass & Scale */
+  .map-meta {
+    position: fixed; right: 12px; bottom: 16px; z-index: 28;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 5px; pointer-events: none;
+  }
+  .compass {
+    width: 34px; height: 34px; border-radius: 50%; background: rgba(255,253,248,0.95);
+    border: 1px solid var(--line); box-shadow: var(--shadow-sm);
+    display: flex; align-items: center; justify-content: center;
+  }
+  [data-theme="night"] .compass { background: rgba(16,25,34,0.95); }
+  .scale-box {
+    background: rgba(255, 253, 248, 0.96); border: 1px solid var(--line); border-radius: 6px;
+    padding: 3px 8px; font-size: 10.8px; font-weight: 800; color: var(--ink);
+    display: flex; flex-direction: column; align-items: flex-end; box-shadow: var(--shadow-sm);
+  }
+  [data-theme="night"] .scale-box, [data-theme="night"] .offline-badge { background: rgba(16, 25, 34, 0.96); }
+  .scale-bar { height: 4px; border: 1.5px solid var(--ink); border-top: none; margin-top: 2px; min-width: 32px; }
+  .offline-badge {
+    font-size: 10px; font-weight: 700; color: var(--ink-soft);
+    background: rgba(255, 253, 248, 0.96); border: 1px solid var(--line); border-radius: 999px;
+    padding: 2px 7px; box-shadow: var(--shadow-sm);
+  }
+
+  #panelToggle {
+    position: fixed; left: 12px; top: 12px; z-index: 45;
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--indigo-deep); color: #F9E3A6; border: 1px solid rgba(242,210,139,0.5);
+    box-shadow: var(--shadow-sm); font-size: 16px; font-weight: 800; display: none;
+    align-items: center; justify-content: center;
+  }
+  body.panel-closed #panelToggle { display: flex; }
+
+  /* Desktop Drawer / Mobile 3-Detent Bottom Sheet */
+  #sidePanel {
+    position: fixed; left: 10px; top: 10px; bottom: 10px; width: var(--panel-w);
+    z-index: 40; background: var(--glass); border: 1px solid var(--line);
+    border-radius: 16px; box-shadow: var(--shadow); backdrop-filter: blur(14px);
+    display: flex; flex-direction: column; overflow: hidden;
+    transition: transform .22s ease, height .22s ease;
+  }
+  body.panel-closed #sidePanel { transform: translateX(calc(-100% - 24px)); }
+  .sheet-handle { display: none; }
+  .panel-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 14px 8px; border-bottom: 1px solid var(--line);
+    background: rgba(16, 38, 58, 0.04); flex: 0 0 auto;
+  }
+  .panel-hdr h1 { font-family: var(--serif); font-size: 16px; color: var(--indigo); letter-spacing: 0.4px; }
+  .panel-hdr small { display: block; font-size: 10.8px; color: var(--ink-soft); font-weight: 600; }
+  .hdr-close {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 8px; width: 28px; height: 28px; font-size: 14px; font-weight: 800; flex: 0 0 auto;
+  }
+  .drawer-tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    padding: 6px 10px; border-bottom: 1px solid var(--line); flex: 0 0 auto;
+  }
+  .drawer-tabs.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .dtab {
+    border: 1px solid transparent; background: transparent; color: var(--ink-soft);
+    font-size: 11.8px; font-weight: 800; padding: 6px 4px; border-radius: 8px; white-space: nowrap;
+  }
+  .dtab.active { background: var(--indigo-deep); color: #F9E3A6; }
+  [data-theme="night"] .dtab.active { background: #2B5B84; color: #FFF8E7; }
+  .panel-body {
+    flex: 1 1 auto; overflow-y: auto; padding: 12px 12px 24px; min-height: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dview { display: none; }
+  .dview.active { display: block; }
+
+  .search-input {
+    width: 100%; padding: 8px 12px; border-radius: 10px;
+    border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+    font-size: 13.5px; outline: none; margin-bottom: 10px;
+  }
+  .search-input:focus { border-color: var(--indigo); }
+  .hint-strip {
+    font-size: 11.6px; color: var(--ink-soft); background: var(--teal-bg);
+    border-left: 3.5px solid var(--teal); border-radius: 0 8px 8px 0;
+    padding: 7px 10px; margin-bottom: 10px; line-height: 1.48;
+  }
+  .day-summary {
+    background: var(--gold-bg); border: 1px solid rgba(168,118,36,0.32);
+    border-left: 4px solid var(--gold); border-radius: 10px;
+    padding: 8px 11px; margin-bottom: 9px;
+  }
+  .day-summary strong { font-family: var(--serif); font-size: 13.8px; color: var(--indigo); display: block; }
+  .day-summary span { font-size: 11.6px; color: var(--ink-soft); }
+  .step-card, .poi-row {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 10px; margin-bottom: 7px; cursor: pointer;
+    transition: border-color .14s ease;
+  }
+  .step-card:hover, .poi-row:hover { border-color: var(--indigo); }
+  .step-card.active, .poi-row.active { border-color: var(--vermilion); background: var(--vermilion-bg); }
+  .step-time { font-size: 10.8px; font-weight: 800; color: var(--vermilion); }
+  .step-title { font-size: 12.8px; font-weight: 800; color: var(--ink); margin: 1px 0; }
+  .step-sub { font-size: 11.6px; color: var(--ink-soft); }
+  .poi-row { display: flex; align-items: center; gap: 9px; }
+  .pr-dot {
+    flex: 0 0 auto; width: 25px; height: 25px; border-radius: 50%; color: #FFFFFF;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900;
+  }
+  .pr-info { min-width: 0; flex: 1; }
+  .pr-name { font-size: 12.8px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pr-meta { font-size: 11px; color: var(--ink-soft); }
+  .sec-mini {
+    font-size: 11.4px; font-weight: 800; color: var(--ink-soft);
+    margin: 11px 0 6px; display: flex; justify-content: space-between;
+  }
+  .sub-legend {
+    display: flex; flex-wrap: wrap; gap: 6px 9px; margin-bottom: 8px;
+    font-size: 11px; color: var(--ink-soft); align-items: center;
+    background: var(--surface-alt); padding: 6px 9px; border-radius: 8px;
+  }
+  .sl-dot {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 17px; height: 17px; border-radius: 50%; color: #fff;
+    font-size: 9.5px; font-weight: 800; margin-right: 3px; vertical-align: -2px;
+  }
+
+  /* POI Detail Card */
+  .poi-detail {
+    background: var(--surface); border: 1.5px solid var(--indigo);
+    border-radius: 12px; overflow: hidden; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+  }
+  .pd-img-wrap { position: relative; background: var(--surface-alt); }
+  .pd-img { width: 100%; height: 150px; object-fit: cover; display: block; cursor: zoom-in; }
+  .pd-close {
+    position: absolute; right: 8px; top: 8px; border: none;
+    background: rgba(16,38,58,0.80); color: #FFFFFF; width: 26px; height: 26px;
+    border-radius: 50%; font-weight: 800; font-size: 13px;
+  }
+  .pd-body { padding: 10px 12px; }
+  .pd-badge {
+    display: inline-block; font-size: 10.8px; font-weight: 800;
+    padding: 2px 8px; border-radius: 999px; background: var(--teal-bg); color: var(--teal);
+    margin-bottom: 4px;
+  }
+  .pd-badge.avoid { background: var(--vermilion-bg); color: var(--vermilion); }
+  .pd-badge.hotel { background: #FEE2E2; color: #991B1B; }
+  .pd-title { font-family: var(--serif); font-size: 16px; font-weight: 800; color: var(--ink); line-height: 1.28; }
+  .pd-hotel { font-size: 11.8px; font-weight: 700; color: var(--indigo); margin: 3px 0 5px; }
+  .pd-desc { font-size: 12.6px; color: var(--ink); line-height: 1.55; margin-bottom: 6px; }
+  .pd-tip {
+    font-size: 11.8px; color: var(--ink-soft); background: var(--vermilion-bg);
+    border-left: 3px solid var(--vermilion); padding: 5px 8px; border-radius: 0 6px 6px 0; margin-bottom: 8px;
+  }
+  .pd-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pd-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    text-decoration: none; font-size: 11.6px; font-weight: 800; border-radius: 8px;
+    padding: 6px 10px; border: 1px solid var(--line); background: var(--surface-alt); color: var(--ink);
+  }
+  .pd-btn.primary { background: var(--indigo-deep); color: #F9E3A6; border-color: var(--indigo-deep); }
+  .pd-btn.teal { background: var(--teal); color: #FFFFFF; border-color: var(--teal); }
+  .pd-btn.warn { background: var(--vermilion); color: #FFFFFF; border-color: var(--vermilion); }
+  .pd-coords { font-size: 10.6px; color: var(--ink-soft); margin-top: 6px; }
+
+  /* Transit Tab */
+  .mini-pills { display: flex; gap: 5px; margin-bottom: 9px; flex-wrap: wrap; }
+  .mp-btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 999px; padding: 4px 10px; font-size: 11.6px; font-weight: 700;
+  }
+  .mp-btn.active { background: var(--teal); color: #FFFFFF; border-color: var(--teal); }
+  .rt-item {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 10px; margin-bottom: 7px; cursor: pointer;
+  }
+  .rt-item:hover { border-color: var(--indigo); }
+  .rt-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .rt-mode { font-size: 10.5px; font-weight: 800; color: #FFFFFF; padding: 1px 7px; border-radius: 999px; }
+  .rt-lbl { font-size: 12.6px; font-weight: 800; color: var(--ink); }
+  .rt-tip { font-size: 11.5px; color: var(--ink-soft); margin-top: 3px; }
+
+  /* Reader Tab */
+  .lp-sticky {
+    position: sticky; top: -12px; z-index: 6; background: var(--surface);
+    padding: 8px 0 6px; margin-bottom: 6px; border-bottom: 1px solid var(--line);
+  }
+  .lp-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .lp-acc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
+  .lp-acc summary {
+    list-style: none; cursor: pointer; padding: 10px 12px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px;
+    background: var(--surface-alt); font-weight: 800;
+  }
+  .lp-acc summary::-webkit-details-marker { display: none; }
+  .lp-acc summary::after {
+    content: "展开 ▾"; font-size: 10.5px; padding: 1px 7px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--indigo);
+  }
+  .lp-acc[open] summary::after { content: "收起 ▴"; background: var(--indigo-deep); color: #F9E3A6; border-color: var(--indigo-deep); }
+  .lp-t { flex: 1 1 100%; font-family: var(--serif); font-size: 14px; color: var(--indigo); }
+  .lp-m { font-size: 11px; color: var(--ink-soft); }
+  .lp-b { padding: 11px 13px; font-size: 13.2px; line-height: 1.72; }
+  .lp-page-block { padding-top: 2px; }
+  .lp-tbl-wrap { overflow-x: auto; margin: 9px 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+  .lp-tbl { width: 100%; border-collapse: collapse; font-size: 11.8px; line-height: 1.5; min-width: 240px; }
+  .lp-tbl th { background: var(--surface-alt); color: var(--indigo); font-weight: 800; padding: 6px 8px; text-align: left; border-bottom: 1.5px solid var(--line); white-space: nowrap; }
+  .lp-tbl td { padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .lp-tbl tr:last-child td { border-bottom: none; }
+  .lp-mapidx {
+    margin: 8px 0 10px; background: var(--surface-alt); border: 1px dashed var(--line);
+    border-radius: 8px; padding: 5px 9px; font-size: 11.6px; color: var(--ink-soft);
+  }
+  .lp-mapidx summary { cursor: pointer; font-weight: 700; color: var(--indigo); padding: 2px 0; list-style: none; }
+  .lp-mapidx summary::-webkit-details-marker { display: none; }
+  .lp-mapidx summary::after { content: ""; }
+  .lp-mapidx ul { columns: 2; column-gap: 12px; padding-left: 16px; margin: 6px 0 4px; font-size: 11.2px; }
+  mark.hl-focus {
+    background: #FDE047; color: #0F172A; padding: 1px 4px; border-radius: 4px;
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45); font-weight: 800;
+  }
+  .lp-note {
+    background: var(--vermilion-bg); border-left: 3.5px solid var(--vermilion);
+    padding: 7px 10px; border-radius: 0 6px 6px 0; margin-bottom: 9px; font-size: 12px;
+  }
+  .lp-pg { display: inline-block; margin: 10px 0 5px; padding: 1px 8px; background: var(--teal-bg); color: var(--teal); border-radius: 999px; font-size: 11.2px; font-weight: 800; }
+  .lp-h4 { margin: 9px 0 4px; padding-left: 7px; border-left: 3px solid var(--teal); font-size: 13.5px; }
+  .lp-tip { background: var(--teal-bg); border-left: 3px solid var(--teal); padding: 6px 9px; margin: 7px 0; font-size: 12.2px; }
+  .lp-hr { border: none; border-top: 1px dashed var(--line); margin: 10px 0; }
+  .lp-b p { margin: 4px 0 7px; }
+  .lp-b ul, .lp-b ol { padding-left: 18px; margin: 4px 0 7px; }
+  mark.hl { background: #FDE047; color: #0F172A; padding: 0 2px; border-radius: 2px; }
+  .mini-tbl { width: 100%; border-collapse: collapse; font-size: 11.8px; margin: 6px 0 10px; }
+  .mini-tbl th { background: var(--indigo-deep); color: #F2D28B; padding: 5px 6px; text-align: left; }
+  .mini-tbl td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .trivia-box { background: var(--gold-bg); border: 1px solid var(--gold); border-radius: 10px; padding: 9px 11px; margin-bottom: 10px; font-size: 12.4px; }
+  .callout-card { border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 12px; line-height: 1.55; border-left: 3.5px solid var(--teal); background: var(--teal-bg); }
+  .callout-card.warn { border-left-color: var(--vermilion); background: var(--vermilion-bg); }
+  .callout-card.gold { border-left-color: var(--gold); background: var(--gold-bg); }
+
+  .chk-item { display: flex; align-items: flex-start; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 12.4px; cursor: pointer; }
+  .chk-item input { margin-top: 3px; accent-color: var(--teal); flex: 0 0 auto; }
+  .chk-item.done { opacity: 0.56; text-decoration: line-through; }
+  .src-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 12px; }
+  .src-card a { color: var(--indigo); word-break: break-all; font-weight: 700; text-decoration: none; }
+
+  /* Modals */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; z-index: 85;
+    background: rgba(8, 15, 22, 0.72); align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 16px; width: min(440px, 94vw); box-shadow: var(--shadow);
+  }
+  .modal-card h3 { font-family: var(--serif); font-size: 16px; color: var(--indigo); margin-bottom: 8px; }
+  .modal-card label { display: block; font-size: 11.6px; font-weight: 700; margin: 6px 0 2px; color: var(--ink-soft); }
+  .modal-card input, .modal-card select, .modal-card textarea {
+    width: 100%; border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 9px;
+    background: var(--paper); color: var(--ink); font-family: inherit; font-size: 12.6px;
+  }
+  .modal-card textarea { font-family: ui-monospace, Consolas, monospace; font-size: 11.4px; height: 180px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 10px; }
+
+  #lightbox { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(8, 15, 22, 0.94); flex-direction: column; align-items: center; justify-content: center; padding: 14px; }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 94vw; max-height: 78vh; border-radius: 8px; }
+  #lightbox .lb-cap { color: #E2E8F0; font-size: 12.8px; margin-top: 10px; text-align: center; }
+  #lightbox .lb-close { position: absolute; top: 14px; right: 16px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.14); color: #FFFFFF; border-radius: 999px; padding: 5px 14px; font-weight: 800; font-size: 13px; }
+  #toast { position: fixed; left: 50%; top: 98px; transform: translateX(-50%); z-index: 90; background: rgba(16,38,58,0.94); color: #F9E3A6; padding: 7px 14px; border-radius: 999px; font-size: 12.2px; font-weight: 700; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s ease; max-width: calc(100vw - 32px); text-align: center; }
+  #toast.show { opacity: 1; }
+
+  @media (max-width: 780px) {
+    :root { --panel-w: 0px; }
+    .top-bar { left: 8px; right: 8px; top: 8px; gap: 4px; }
+    body.panel-closed .top-bar { left: 8px; }
+    .bar-row { justify-content: flex-start; gap: 5px; }
+    .chip-group { gap: 2px; padding: 3px; }
+    .chip { font-size: 11.4px; padding: 5px 7px; }
+    .standalone-pill { font-size: 11.4px; padding: 5px 9px; }
+    .map-ctrl { top: 88px; right: 8px; gap: 5px; }
+    .ctrl-btn { width: 34px; height: 32px; font-size: 14px; }
+    .ctrl-more { width: 34px; height: 30px; font-size: 10.6px; }
+    .popover { right: 48px; top: 140px; width: 220px; }
+    #pickBanner { left: 8px; top: 86px; max-width: calc(100vw - 60px); font-size: 11.4px; }
+    #panelToggle { display: none !important; }
+    #sidePanel, body.panel-closed #sidePanel {
+      left: 0; right: 0; top: auto; bottom: 0; width: 100%;
+      border-radius: 18px 18px 0 0; transform: none;
+      border-bottom: none; border-left: none; border-right: none;
+      height: 94px; background: var(--surface);
+    }
+    #sidePanel.dragging-sheet { transition: none !important; }
+    #sidePanel.sheet-half { height: 52dvh; background: var(--surface); }
+    #sidePanel.sheet-full { height: 84dvh; background: var(--surface); }
+    body.sheet-full-on #labelLayer, body.sheet-full-on #pinLayer { visibility: hidden; }
+    #dview-explore.has-detail #poiSearch { display: none; }
+    .sheet-handle {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 8px 12px 4px; cursor: grab; flex: 0 0 auto; touch-action: none; user-select: none;
+    }
+    .sheet-bar { width: 42px; height: 4px; border-radius: 99px; background: rgba(29,67,99,0.32); }
+    .sheet-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sheet-hint { font-size: 11px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sheet-acts { display: flex; gap: 5px; flex: 0 0 auto; }
+    .sheet-act-btn {
+      border: 1px solid var(--line); background: var(--surface-alt); color: var(--indigo);
+      border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 800; line-height: 1.45;
+    }
+    .panel-hdr { display: none; }
+    .drawer-tabs { padding: 3px 8px 5px; touch-action: none; }
+    .dtab { font-size: 11.4px; padding: 5px 2px; }
+    #routeBanner { left: 8px; right: 8px; max-width: none; bottom: 102px; padding: 8px 11px; }
+    body.sheet-expanded #routeBanner { display: none; }
+    .map-meta { bottom: 102px; right: 8px; }
+    body.sheet-expanded .map-meta { display: none; }
+    .pd-img { height: 110px; }
+    #editBar { bottom: 102px; border-radius: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="mapStage" aria-label="__TITLE__">
+  <div id="plateLayer"></div>
+  <div id="tileLayer"></div>
+  <svg id="routeSvg"></svg>
+  <div id="pinLayer"></div>
+  <div id="labelLayer"></div>
+</div>
+
+<button id="panelToggle" title="展开侧栏" aria-label="展开侧栏">☰</button>
+
+<header class="top-bar">
+  <div class="bar-row" id="rowWhere">
+    <div class="chip-group" id="jumpBar"></div>
+    <button class="chip standalone-pill" id="btnAbMode">查路线</button>
+  </div>
+  <div class="bar-row" id="rowWhat">
+    <div class="chip-group" id="catBar"></div>
+  </div>
+</header>
+
+<div id="pickBanner" class="hidden">
+  <span id="pickText">请点击地图上两个地点查看路线</span>
+  <button id="btnPickCancel">退出</button>
+</div>
+
+<div class="map-ctrl">
+  <div class="ctrl-card">
+    <button class="ctrl-btn" id="btnZoomIn" title="放大">+</button>
+    <button class="ctrl-btn" id="btnZoomOut" title="缩小">−</button>
+    <button class="ctrl-btn" id="btnReset" title="复位视角">⌖</button>
+  </div>
+  <div class="ctrl-card">
+    <button class="ctrl-btn ctrl-more" id="btnMore" title="更多设置">更多</button>
+  </div>
+</div>
+
+<div class="popover hidden" id="morePop">
+  <div class="pop-title">底图与外观</div>
+  <button class="mode-opt active" data-mapmode="online_vec" id="optVec">实时矢量底图 + 离线底板</button>
+  <button class="mode-opt" data-mapmode="online_sat">卫星影像（联网加载）</button>
+  <button class="mode-opt" data-mapmode="offline">纯离线底板（零联网）</button>
+  <label class="pop-switch"><span>显示全部预设路线</span><input type="checkbox" id="chkAllRoutes"/></label>
+  <label class="pop-switch"><span>夜间护眼模式</span><input type="checkbox" id="chkNight"/></label>
+  <div class="pop-title">路线配色说明</div>
+  <div class="leg-item"><i class="leg-line" style="background:#15803D"></i><span>步行</span></div>
+  <div class="leg-item"><i class="leg-line" style="background:#1D4ED8"></i><span>打车 / 包车</span></div>
+  <div class="leg-item"><i class="leg-line" style="background:#0F766E"></i><span>观光车 / 巴士</span></div>
+  <div class="leg-item"><i class="leg-line" style="background:#7C3AED"></i><span>轨道 / 城际交通</span></div>
+  <div class="leg-item"><i class="leg-line" style="background:#B91C1C"></i><span>停运 / 避坑</span></div>
+</div>
+
+<div id="routeBanner" class="hidden">
+  <div class="rb-head">
+    <div style="flex:1;min-width:0;">
+      <div class="rb-title" id="rbTitle"></div>
+      <div class="rb-sub" id="rbSub"></div>
+    </div>
+    <button class="rb-close" id="rbClose" aria-label="关闭路线">✕</button>
+  </div>
+  <div class="rb-actions">
+    <a class="pd-btn primary hidden" id="rbNav" href="#" target="_blank" rel="noopener">外部地图导航</a>
+    <button class="pd-btn teal" id="rbSwap">重选两点</button>
+  </div>
+</div>
+
+<div id="editBar" class="hidden">
+  <span id="editStatus">校准模式 · 拖动点位微调</span>
+  <button type="button" id="btnEditAdd">+ 新建点</button>
+  <button type="button" id="btnEditUndo">撤销</button>
+  <button type="button" class="primary" id="btnEditExport">导出补丁 (0)</button>
+</div>
+
+<div class="map-meta">
+  <div class="compass" title="上北下南">
+    <svg width="22" height="22" viewBox="-12 -12 24 24">
+      <polygon points="0,-9 3.5,0 0,-2 -3.5,0" fill="#B83B2A"/>
+      <polygon points="0,9 3.5,0 0,2 -3.5,0" fill="#64748B"/>
+      <text x="0" y="-9.2" text-anchor="middle" font-size="6.2" font-weight="900" fill="#B83B2A">N</text>
+    </svg>
+  </div>
+  <div class="scale-box"><span id="scaleTxt">2 km</span><div class="scale-bar" id="scaleBar"></div></div>
+  <span class="offline-badge" id="modeBadge">离线底板就绪</span>
+</div>
+
+<aside id="sidePanel" class="sheet-peek">
+  <div class="sheet-handle" id="sheetHandle">
+    <div class="sheet-bar"></div>
+    <div class="sheet-row">
+      <span class="sheet-hint" id="sheetHint">上拉看行程 / 点位列表</span>
+      <div class="sheet-acts">
+        <button type="button" class="sheet-act-btn hidden" id="btnSheetFull">全屏</button>
+        <button type="button" class="sheet-act-btn" id="btnSheetToggle">展开 ▴</button>
+      </div>
+    </div>
+  </div>
+  <div class="panel-hdr">
+    <div>
+      <h1>__TITLE__</h1>
+      <small id="panelSub">__SUBTITLE__</small>
+    </div>
+    <button class="hdr-close" id="btnClosePanel" title="收起侧栏">«</button>
+  </div>
+  <div class="drawer-tabs" id="drawerTabs">
+    <button class="dtab active" data-dtab="explore">地图探索</button>
+    <button class="dtab" data-dtab="transit">预设路线</button>
+    <button class="dtab" data-dtab="notes" id="tabBtnNotes">风物·攻略</button>
+    <button class="dtab" data-dtab="check">清单·来源</button>
+  </div>
+  <div class="panel-body">
+    <section class="dview active" id="dview-explore">
+      <input type="search" class="search-input" id="poiSearch" placeholder="搜地点、美食、特产..."/>
+      <div id="poiDetailSlot"></div>
+      <div class="hint-strip">第 1 排切换区域，第 2 排按分类筛选；点任意地点显示路线，点「查路线」可任选 A→B 两点。URL 后加 <code>?edit=1</code> 可拖拽校准坐标。</div>
+      <div class="mini-pills hidden" id="dayBar"></div>
+      <div id="dayScheduleBox"></div>
+      <div id="subLegend" class="sub-legend hidden"></div>
+      <div class="sec-mini"><span id="poiListHead">当前显示点位</span><span id="poiCount"></span></div>
+      <div id="poiList"></div>
+    </section>
+
+    <section class="dview" id="dview-transit">
+      <div class="mini-pills hidden" id="rtFilter"></div>
+      <div style="font-size:11.6px;color:var(--ink-soft);margin-bottom:8px;">点击任意条目即可在干净的地图上展开该段路线。</div>
+      <div id="routeList"></div>
+    </section>
+
+    <section class="dview" id="dview-notes">
+      <div class="trivia-box hidden" id="triviaBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <strong style="color:var(--indigo);font-family:var(--serif);">风物速览</strong>
+          <button class="mp-btn active" id="drawTriviaBtn" style="background:var(--vermilion);border-color:var(--vermilion);">换一张</button>
+        </div>
+        <div id="triviaText"></div>
+      </div>
+      <div id="compareSlot">__COMPARE_HTML__</div>
+      <div class="lp-sticky hidden" id="notesSearchWrap">
+        <div class="lp-tools">
+          <input type="search" class="search-input" id="notesSearch" style="margin-bottom:0;flex:1;min-width:140px;" placeholder="搜攻略原文关键词..."/>
+          <button class="mp-btn" id="notesOpenAll">全展</button>
+          <button class="mp-btn" id="notesCloseAll">全收</button>
+        </div>
+        <div id="notesStat" style="font-size:11.5px;color:var(--ink-soft);margin-top:4px;"></div>
+      </div>
+      <div id="notesContainer">__NOTES_HTML__</div>
+    </section>
+
+    <section class="dview" id="dview-check">
+      <div id="calloutSlot"></div>
+      <div class="sec-mini hidden" id="chkHead"><span>行前清单（本机自动保存）</span></div>
+      <div id="chkList"></div>
+      <div class="sec-mini hidden" id="srcHead" style="margin-top:14px;"><span>参考资料（联网打开）</span></div>
+      <div id="srcList"></div>
+      <div class="sec-mini" style="margin-top:12px;"><span>坐标与数据说明</span></div>
+      <ul id="creditsList" style="padding-left:16px;font-size:11.4px;color:var(--ink-soft);line-height:1.6;"></ul>
+    </section>
+  </div>
+</aside>
+
+<!-- Add-Pin Modal (?edit=1) -->
+<div class="modal-bg" id="addPinModal">
+  <div class="modal-card">
+    <h3>新增点位</h3>
+    <div id="addPinCoords" style="font-size:11.5px;color:var(--teal);font-weight:700;margin-bottom:4px;"></div>
+    <label for="npId">ID（英文/数字/下划线）</label>
+    <input id="npId" placeholder="e.g. demo_cafe"/>
+    <label for="npName">完整名称</label>
+    <input id="npName" placeholder="如：转角手冲咖啡"/>
+    <label for="npShort">地图短标签</label>
+    <input id="npShort" placeholder="如：手冲咖啡"/>
+    <label for="npCat">分类</label>
+    <select id="npCat">
+      <option value="spot">spot（景点）</option>
+      <option value="food">food（吃喝）</option>
+      <option value="shop">shop（特产/文创）</option>
+      <option value="hotel">hotel（住宿锚点）</option>
+      <option value="transit">transit（交通枢纽）</option>
+      <option value="avoid">avoid（避坑提醒）</option>
+    </select>
+    <label for="npCity">所属城市 ID（可选）</label>
+    <input id="npCity" placeholder=""/>
+    <div class="modal-actions">
+      <button class="pd-btn" id="npCancel">取消</button>
+      <button class="pd-btn primary" id="npSave">加入补丁</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export Patch Modal (?edit=1) -->
+<div class="modal-bg" id="exportModal">
+  <div class="modal-card">
+    <h3>坐标校准补丁 JSON</h3>
+    <p style="font-size:11.8px;color:var(--ink-soft);margin-bottom:6px;">
+      已尝试自动下载补丁文件。回到仓库目录执行：<br/>
+      <code>trip-atlas apply-patch &lt;trip_dir&gt; &lt;patch.json&gt;</code>
+    </p>
+    <textarea id="exportJson" readonly></textarea>
+    <div class="modal-actions">
+      <button class="pd-btn teal" id="expCopy">复制 JSON</button>
+      <button class="pd-btn primary" id="expClose">完成</button>
+    </div>
+  </div>
+</div>
+
+<div id="lightbox">
+  <button class="lb-close" id="lbClose">关闭 ✕</button>
+  <img id="lbImg" src="" alt=""/>
+  <div class="lb-cap" id="lbCap"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+const CONFIG = __CONFIG_JSON__;
+const PLATES = __PLATES_JSON__;
+const MEDIA = __MEDIA_JSON__;
+const POIS = __POIS_JSON__;
+const ROUTES = __ROUTES_JSON__;
+const DAYS = __DAYS_JSON__;
+const TRIVIA = __TRIVIA_JSON__;
+const CALLOUTS = __CALLOUTS_JSON__;
+const SOURCES = __SOURCES_JSON__;
+const CHECKLIST = __CHECKLIST_JSON__;
+
+(() => {
+  const PROV = CONFIG.provider;
+  const BOUNDS = CONFIG.bounds; // [minLon, minLat, maxLon, maxLat]
+  const MIN_Z = Number(CONFIG.min_z || PROV.min_z || 4.0);
+  const MAX_Z = Number(CONFIG.max_z || PROV.max_z || 18.0);
+  const VIEWS = new Map(CONFIG.views.map(v => [v.id, v]));
+  const CITY_MAP = new Map((CONFIG.cities || []).map(c => [c.id, c]));
+  const DAY_MAP = new Map(DAYS.map(d => [d.id, d]));
+  const MODE_META = {
+    walk:    { name: "步行", color: "#15803D", w: 4.6 },
+    taxi:    { name: "打车/包车", color: "#1D4ED8", w: 4.4 },
+    shuttle: { name: "观光车/巴士", color: "#0F766E", w: 5.2 },
+    transit: { name: "轨道/城际", color: "#7C3AED", w: 5.0 },
+    avoid:   { name: "跳过/避坑", color: "#B91C1C", w: 4.2 },
+  };
+  const SUB_META = {
+    hotpot: { glyph: "锅", color: "#B83B2A", subName: "火锅" },
+    cafe:   { glyph: "咖", color: "#7C4A2D", subName: "咖啡甜品" },
+    snack:  { glyph: "粉", color: "#D97706", subName: "小吃市集" },
+    meal:   { glyph: "菜", color: "#C65F29", subName: "正餐" },
+    bakery: { glyph: "饼", color: "#C2416E", subName: "烘焙糕点" },
+    market: { glyph: "市", color: "#2D7A5E", subName: "市场商超" },
+    craft:  { glyph: "艺", color: "#8B5E2A", subName: "文创手工艺" },
+  };
+
+  function getPoiVisual(p) {
+    if (p.glyph && p.color) {
+      return { glyph: p.glyph, color: p.color, subName: p.sub_name || "", isTop: !!p.top_pick };
+    }
+    if (p.cat === "hotel") return { glyph: "宿", color: "#B83B2A", subName: "住宿", isTop: false };
+    if (p.cat === "avoid") return { glyph: "✕", color: "#B23A3A", subName: "避坑", isTop: false };
+    if (p.cat === "transit") return { glyph: "交", color: "#6D4AA3", subName: "交通", isTop: false };
+    if (p.cat === "spot") return { glyph: (p.short || p.name).slice(0, 1), color: "#2B4D6C", subName: "景点", isTop: !!p.top_pick };
+    if (p.sub_type && SUB_META[p.sub_type]) {
+      return { ...SUB_META[p.sub_type], isTop: !!p.top_pick };
+    }
+    const txt = (p.name || "") + " " + (p.badge || "");
+    if (p.cat === "food") {
+      if (/腊排骨|火锅|hotpot/i.test(txt)) return { ...SUB_META.hotpot, isTop: !!p.top_pick };
+      if (/咖啡|甜品|cafe|coffee|bakery/i.test(txt)) return { ...SUB_META.cafe, isTop: !!p.top_pick };
+      if (/米线|粑粑|小吃|市场|market|snack/i.test(txt)) return { ...SUB_META.snack, isTop: !!p.top_pick };
+      return { ...SUB_META.meal, isTop: !!p.top_pick };
+    }
+    if (p.cat === "shop") {
+      if (/鲜花饼|糕点|bakery/i.test(txt)) return { ...SUB_META.bakery, isTop: !!p.top_pick };
+      if (/超市|菜场|market/i.test(txt)) return { ...SUB_META.market, isTop: !!p.top_pick };
+      return { ...SUB_META.craft, isTop: !!p.top_pick };
+    }
+    return { glyph: (p.short || p.name).slice(0, 1), color: "#2B4D6C", subName: "", isTop: !!p.top_pick };
+  }
+
+  // Invariant Web Mercator math
+  const wxOf = lon => (lon + 180) / 360;
+  const wyOf = lat => {
+    const c = Math.max(-85.05112878, Math.min(85.05112878, lat));
+    return (1 - Math.asinh(Math.tan(c * Math.PI / 180)) / Math.PI) / 2;
+  };
+  const lonOf = wx => wx * 360 - 180;
+  const latOf = wy => Math.atan(Math.sinh(Math.PI * (1 - 2 * wy))) * 180 / Math.PI;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  function haversineKm(a, b) {
+    const R = 6371;
+    const dLat = (b.lat - a.lat) * Math.PI / 180;
+    const dLon = (b.lon - a.lon) * Math.PI / 180;
+    const la1 = a.lat * Math.PI / 180, la2 = b.lat * Math.PI / 180;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  const defView = VIEWS.get(CONFIG.default_view) || CONFIG.views[0];
+  const poiMap = new Map(POIS.map(p => [p.id, p]));
+  const EDIT_MODE = new URLSearchParams(location.search).get("edit") === "1" || location.hash === "#edit";
+
+  const state = {
+    cx: wxOf(defView.lon),
+    cy: wyOf(defView.lat),
+    z: defView.z,
+    day: DAYS.length ? DAYS[0].id : 0,
+    cat: "core",
+    query: "",
+    mapMode: "online_vec",
+    showAllRoutes: false,
+    selPoi: null,
+    selRoute: null,
+    pickMode: false,
+    addPinMode: false,
+    routeA: null,
+    routeB: null,
+    routeCity: "all",
+    sheet: "peek",
+    panelClosed: false,
+    lastJump: defView.id,
+  };
+
+  // Edit patch state (?edit=1)
+  const editPatch = { updated: {}, added: [] };
+  const editUndoStack = [];
+  let pendingAddCoord = null;
+
+  const stage = document.getElementById("mapStage");
+  const plateLayer = document.getElementById("plateLayer");
+  const tileLayer = document.getElementById("tileLayer");
+  const routeSvg = document.getElementById("routeSvg");
+  const pinLayer = document.getElementById("pinLayer");
+  const labelLayer = document.getElementById("labelLayer");
+  const sidePanel = document.getElementById("sidePanel");
+
+  function isMobile() { return window.innerWidth <= 780; }
+  function worldToScreen(wx, wy) {
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const worldPx = 256 * Math.pow(2, state.z);
+    return [W / 2 + (wx - state.cx) * worldPx, H / 2 + (wy - state.cy) * worldPx];
+  }
+  function screenToWorld(sx, sy) {
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const worldPx = 256 * Math.pow(2, state.z);
+    return [state.cx + (sx - W / 2) / worldPx, state.cy + (sy - H / 2) / worldPx];
+  }
+  function clampCenter(cx, cy) {
+    return [
+      clamp(cx, wxOf(BOUNDS[0]), wxOf(BOUNDS[2])),
+      clamp(cy, wyOf(BOUNDS[3]), wyOf(BOUNDS[1])),
+    ];
+  }
+  function framingOffsetPx() {
+    if (isMobile()) {
+      const sh = state.sheet === "half" ? window.innerHeight * 0.52 : (state.sheet === "full" ? window.innerHeight * 0.84 : 94);
+      return { ox: 0, oy: (86 - sh) * 0.42 };
+    }
+    return { ox: state.panelClosed ? 0 : 196, oy: 18 };
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  // Dynamic UI chrome initialization
+  function countByCat(c) { return POIS.filter(p => p.cat === c).length; }
+  function catSummaryText(c) {
+    const n = countByCat(c);
+    if (c === "spot") return `景点 ${n}`;
+    if (c === "food") return `吃喝 ${n}`;
+    if (c === "shop") return `特产 ${n}`;
+    if (c === "avoid") return "避坑";
+    if (c === "all") return `全部 ${POIS.length}`;
+    return "必去";
+  }
+  function updatePanelSubtitle() {
+    const base = CONFIG.subtitle || `${PROV.name} · ${POIS.length} 点位`;
+    document.getElementById("panelSub").textContent = base;
+  }
+  updatePanelSubtitle();
+  document.getElementById("poiSearch").placeholder = CONFIG.search_placeholder || "搜地点、美食、特产...";
+  document.getElementById("notesSearch").placeholder = CONFIG.notes_search_placeholder || "搜攻略原文关键词...";
+  document.getElementById("optVec").textContent = `实时 ${PROV.name} + 离线底板`;
+  document.getElementById("tabBtnNotes").textContent = CONFIG.notes_tab_label || "风物·攻略";
+
+  if (!CONFIG.has_notes_tab) {
+    document.getElementById("tabBtnNotes").classList.add("hidden");
+    document.getElementById("drawerTabs").classList.add("cols-3");
+  }
+  document.getElementById("jumpBar").innerHTML = CONFIG.views.map(v =>
+    `<button class="chip${v.id === defView.id ? " active" : ""}" data-jump="${esc(v.id)}">${esc(v.label)}</button>`
+  ).join("");
+
+  function rebuildCatBar() {
+    const defs = [{ c: "core", cls: "", show: true }];
+    if (countByCat("spot") > 0) defs.push({ c: "spot", cls: "spot-btn", show: true });
+    if (countByCat("food") > 0) defs.push({ c: "food", cls: "food-btn", show: true });
+    if (countByCat("shop") > 0) defs.push({ c: "shop", cls: "shop-btn", show: true });
+    if (countByCat("avoid") > 0) defs.push({ c: "avoid", cls: "avoid-btn", show: true });
+    defs.push({ c: "all", cls: "", show: true });
+    document.getElementById("catBar").innerHTML = defs.map(d =>
+      `<button class="chip ${d.cls}${state.cat === d.c ? " active" : ""}" data-cat="${d.c}">${esc(catSummaryText(d.c))}</button>`
+    ).join("");
+    document.querySelectorAll("#catBar .chip").forEach(b => b.addEventListener("click", () => setCat(b.dataset.cat)));
+  }
+  rebuildCatBar();
+
+  if (DAYS.length > 0) {
+    const db = document.getElementById("dayBar");
+    db.classList.remove("hidden");
+    db.innerHTML = DAYS.map((d, i) =>
+      `<button class="mp-btn${i === 0 ? " active" : ""}" data-day="${d.id}">${esc(d.label)}</button>`
+    ).join("");
+  }
+  if ((CONFIG.cities || []).length > 1) {
+    const rf = document.getElementById("rtFilter");
+    rf.classList.remove("hidden");
+    rf.innerHTML = `<button class="mp-btn active" data-rcity="all">全部路线</button>` +
+      CONFIG.cities.map(c => `<button class="mp-btn" data-rcity="${esc(c.id)}">${esc(c.name)}</button>`).join("");
+  }
+
+  // Build external nav URL based on provider
+  function navPoiUrl(p) {
+    if (PROV.nav === "amap") {
+      const cityName = (CITY_MAP.get(p.city)?.name || "");
+      if (p.approx) {
+        return {
+          url: `https://uri.amap.com/search?keyword=${encodeURIComponent((cityName ? cityName + " " : "") + p.short)}&center=${p.lon},${p.lat}&callnative=1`,
+          label: "高德搜门牌",
+        };
+      }
+      return {
+        url: `https://uri.amap.com/marker?position=${p.lon},${p.lat}&name=${encodeURIComponent(p.name)}&coordinate=gaode&callnative=1`,
+        label: "高德导航",
+      };
+    }
+    return {
+      url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat + "," + p.lon)}`,
+      label: "Google Maps",
+      altUrl: `https://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(p.name)}`,
+      altLabel: "Apple Maps",
+    };
+  }
+  function navRouteUrl(pA, pB, mode) {
+    if (PROV.nav === "amap") {
+      if (pA.city && pB.city && pA.city !== pB.city) return null;
+      const m = mode === "walk" ? "walk" : "car";
+      return {
+        url: `https://uri.amap.com/navigation?from=${pA.lon},${pA.lat},${encodeURIComponent(pA.short)}&to=${pB.lon},${pB.lat},${encodeURIComponent(pB.short)}&mode=${m}&coordinate=gaode&callnative=1`,
+        label: "高德路线规划",
+      };
+    }
+    const tm = mode === "walk" ? "walking" : (mode === "transit" ? "transit" : "driving");
+    return {
+      url: `https://www.google.com/maps/dir/?api=1&origin=${pA.lat},${pA.lon}&destination=${pB.lat},${pB.lon}&travelmode=${tm}`,
+      label: "Google 路线规划",
+    };
+  }
+
+  function findHomePoiFor(p) {
+    const cityObj = CITY_MAP.get(p.city);
+    if (cityObj && cityObj.home_poi && poiMap.has(cityObj.home_poi)) return cityObj.home_poi;
+    const sameCityHotels = POIS.filter(x => x.cat === "hotel" && x.city === p.city);
+    const pool = sameCityHotels.length ? sameCityHotels : POIS.filter(x => x.cat === "hotel");
+    if (!pool.length) return null;
+    pool.sort((a, b) => haversineKm(p, a) - haversineKm(p, b));
+    return pool[0].id;
+  }
+
+  // 1) Mount offline plates
+  const plateEls = PLATES.map(pl => {
+    const im = document.createElement("img");
+    im.src = pl.src;
+    im.alt = "";
+    im.draggable = false;
+    plateLayer.appendChild(im);
+    return { pl, im };
+  });
+
+  function renderPlates() {
+    const W = stage.clientWidth, H = stage.clientHeight;
+    for (const { pl, im } of plateEls) {
+      if (state.z < pl.minZ && pl.id !== "overview") { im.style.display = "none"; continue; }
+      const [x0, y0] = worldToScreen(pl.wx0, pl.wy0);
+      const [x1, y1] = worldToScreen(pl.wx1, pl.wy1);
+      if (x1 < -60 || x0 > W + 60 || y1 < -60 || y0 > H + 60) { im.style.display = "none"; continue; }
+      im.style.display = "block";
+      im.style.zIndex = String(pl.z);
+      const sx = (x1 - x0) / 256;
+      const sy = (y1 - y0) / 256;
+      im.style.transform = `translate3d(${x0.toFixed(2)}px, ${y0.toFixed(2)}px, 0) scale(${sx.toFixed(5)}, ${sy.toFixed(5)})`;
+    }
+  }
+
+  // 2) Lockstep multi-provider live tiles
+  const tileNodes = new Map();
+  let tilePruneTimer = null;
+  function buildTileUrl(ly, z, x, y) {
+    const subs = PROV.subdomains && PROV.subdomains.length ? PROV.subdomains : [""];
+    const s = subs[(x + y) % subs.length];
+    const tpl = ly === "sat" ? PROV.sat_url : (ly === "lbl" ? PROV.sat_label_url : PROV.vec_url);
+    if (!tpl) return "";
+    return tpl.replace(/\{s\}/g, s).replace(/\{z\}/g, String(z)).replace(/\{x\}/g, String(x)).replace(/\{y\}/g, String(y));
+  }
+  function renderTiles() {
+    const hasPlates = PLATES.length > 0;
+    if (state.mapMode === "offline") {
+      if (tileNodes.size) { tileLayer.innerHTML = ""; tileNodes.clear(); }
+      document.getElementById("modeBadge").textContent = hasPlates
+        ? `纯离线底板 (${PROV.crs}) · 零联网`
+        : `无离线底板 · 请切换在线模式`;
+      return;
+    }
+    const zInt = clamp(Math.ceil(state.z - 0.15), Math.floor(MIN_Z), Math.floor(MAX_Z));
+    const n = Math.pow(2, zInt);
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const [wx0, wy0] = screenToWorld(-100, -100);
+    const [wx1, wy1] = screenToWorld(W + 100, H + 100);
+    const tx0 = clamp(Math.floor(wx0 * n), 0, n - 1);
+    const tx1 = clamp(Math.floor(wx1 * n), 0, n - 1);
+    const ty0 = clamp(Math.floor(wy0 * n), 0, n - 1);
+    const ty1 = clamp(Math.floor(wy1 * n), 0, n - 1);
+    const desired = new Set();
+    const layers = state.mapMode === "online_sat"
+      ? (PROV.sat_label_url ? ["sat", "lbl"] : ["sat"])
+      : ["vec"];
+
+    if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) <= 64) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        for (let ty = ty0; ty <= ty1; ty++) {
+          for (const ly of layers) {
+            const key = `${ly}_${zInt}_${tx}_${ty}`;
+            desired.add(key);
+            if (!tileNodes.has(key)) {
+              const url = buildTileUrl(ly, zInt, tx, ty);
+              if (!url) continue;
+              const el = document.createElement("img");
+              el.draggable = false;
+              el.style.opacity = "0";
+              el.style.transition = "opacity .16s ease";
+              const rec = {
+                el, wx0: tx / n, wy0: ty / n, wx1: (tx + 1) / n, wy1: (ty + 1) / n,
+                zInt, ly, loaded: false, failed: false,
+              };
+              el.onload = () => { rec.loaded = true; el.style.opacity = "1"; };
+              el.onerror = () => { rec.failed = true; el.style.display = "none"; };
+              el.referrerPolicy = "no-referrer";
+              el.src = url;
+              tileLayer.appendChild(el);
+              tileNodes.set(key, rec);
+            }
+          }
+        }
+      }
+    }
+
+    for (const [k, rec] of tileNodes.entries()) {
+      if (rec.failed) { rec.el.style.display = "none"; continue; }
+      const [sx0, sy0] = worldToScreen(rec.wx0, rec.wy0);
+      const [sx1, sy1] = worldToScreen(rec.wx1, rec.wy1);
+      if (sx1 < -120 || sx0 > W + 120 || sy1 < -120 || sy0 > H + 120) {
+        rec.el.style.display = "none";
+        continue;
+      }
+      rec.el.style.display = "block";
+      const isCur = rec.zInt === zInt;
+      rec.el.style.zIndex = String((rec.ly === "lbl" ? 40 : 10) + (isCur ? 20 : 0) + (rec.zInt % 18));
+      const scx = (sx1 - sx0 + 0.9) / 256;
+      const scy = (sy1 - sy0 + 0.9) / 256;
+      rec.el.style.transform = `translate3d(${sx0.toFixed(2)}px, ${sy0.toFixed(2)}px, 0) scale(${scx.toFixed(5)}, ${scy.toFixed(5)})`;
+    }
+
+    clearTimeout(tilePruneTimer);
+    tilePruneTimer = setTimeout(() => {
+      let curLoaded = 0;
+      for (const k of desired) {
+        const rec = tileNodes.get(k);
+        if (rec && (rec.loaded || rec.failed)) curLoaded++;
+      }
+      const allowPruneOld = desired.size === 0 || curLoaded >= Math.max(1, Math.floor(desired.size * 0.6));
+      for (const [k, rec] of tileNodes.entries()) {
+        if (!desired.has(k) && (allowPruneOld || rec.failed)) {
+          rec.el.remove();
+          tileNodes.delete(k);
+        }
+      }
+    }, 320);
+
+    const modeTxt = state.mapMode === "online_sat" ? `卫星影像 z${zInt}` : `${PROV.name} z${zInt}`;
+    document.getElementById("modeBadge").textContent = hasPlates ? `${modeTxt} · 离线兜底` : modeTxt;
+  }
+
+  // 3) Persistent Pin DOM nodes + ?edit=1 drag-to-calibrate
+  const pinEls = new Map();
+  let pinDrag = null;
+  function mountPin(p) {
+    const el = document.createElement("button");
+    el.type = "button";
+    const vis = getPoiVisual(p);
+    el.className = `poi-pin ${p.cat}${vis.isTop ? " top-pick" : ""}`;
+    el.title = p.name;
+    el.setAttribute("aria-label", p.name);
+    el.dataset.pid = p.id;
+    el.style.background = vis.color;
+    el.textContent = vis.glyph;
+    el.style.display = "none";
+
+    el.addEventListener("pointerdown", e => {
+      if (!EDIT_MODE || state.pickMode || state.addPinMode) return;
+      e.stopPropagation();
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      pinDrag = {
+        pid: p.id, ptrId: e.pointerId,
+        sx0: e.clientX, sy0: e.clientY,
+        lon0: p.lon, lat0: p.lat, approx0: !!p.approx,
+        moved: false,
+      };
+    });
+    el.addEventListener("pointermove", e => {
+      if (!pinDrag || pinDrag.ptrId !== e.pointerId || pinDrag.pid !== p.id) return;
+      const dist = Math.hypot(e.clientX - pinDrag.sx0, e.clientY - pinDrag.sy0);
+      if (!pinDrag.moved && dist < 5) return;
+      pinDrag.moved = true;
+      const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+      p.lon = Number(lonOf(wx).toFixed(6));
+      p.lat = Number(latOf(wy).toFixed(6));
+      p.approx = false;
+      renderNow();
+    });
+    el.addEventListener("pointerup", e => {
+      if (pinDrag && pinDrag.ptrId === e.pointerId && pinDrag.pid === p.id) {
+        const d = pinDrag;
+        pinDrag = null;
+        if (d.moved) {
+          recordEditUpdate(p, d.lon0, d.lat0, d.approx0);
+          return;
+        }
+      }
+    });
+    el.addEventListener("click", e => {
+      e.stopPropagation();
+      if (EDIT_MODE && editSuppressClick) { editSuppressClick = false; return; }
+      handlePinClick(p.id);
+    });
+    pinLayer.appendChild(el);
+    pinEls.set(p.id, el);
+  }
+  let editSuppressClick = false;
+  for (const p of POIS) mountPin(p);
+
+  function recordEditUpdate(p, oldLon, oldLat, oldApprox) {
+    editSuppressClick = true;
+    setTimeout(() => { editSuppressClick = false; }, 120);
+    const prevPatch = editPatch.updated[p.id] ? { ...editPatch.updated[p.id] } : null;
+    const isAdded = editPatch.added.find(x => x.id === p.id);
+    if (isAdded) {
+      editUndoStack.push({ type: "move_added", id: p.id, lon: oldLon, lat: oldLat });
+      isAdded.lon = p.lon;
+      isAdded.lat = p.lat;
+    } else {
+      editUndoStack.push({ type: "update", id: p.id, lon: oldLon, lat: oldLat, approx: oldApprox, prevPatch });
+      editPatch.updated[p.id] = { lon: p.lon, lat: p.lat, approx: false };
+    }
+    const el = pinEls.get(p.id);
+    if (el) el.classList.add("edited");
+    updateEditBar();
+    showToast(`已校准 ${p.short}：${p.lon.toFixed(5)}, ${p.lat.toFixed(5)}`);
+    if (state.selPoi === p.id) renderExplore();
+  }
+
+  function updateEditBar() {
+    if (!EDIT_MODE) return;
+    const cnt = Object.keys(editPatch.updated).length + editPatch.added.length;
+    document.getElementById("btnEditExport").textContent = `导出补丁 (${cnt})`;
+    document.getElementById("btnEditAdd").classList.toggle("active", state.addPinMode);
+    document.getElementById("editStatus").textContent = state.addPinMode
+      ? "请在地图空白处点击以新增点位"
+      : `校准模式 (${PROV.crs}) · 拖动点位微调`;
+    stage.classList.toggle("adding-pin", state.addPinMode);
+  }
+
+  if (EDIT_MODE) {
+    document.body.classList.add("edit-mode");
+    document.getElementById("editBar").classList.remove("hidden");
+    updateEditBar();
+    document.getElementById("btnEditAdd").addEventListener("click", () => {
+      state.addPinMode = !state.addPinMode;
+      updateEditBar();
+    });
+    document.getElementById("btnEditUndo").addEventListener("click", () => {
+      const act = editUndoStack.pop();
+      if (!act) { showToast("没有可撤销的校准动作"); return; }
+      if (act.type === "update") {
+        const p = poiMap.get(act.id);
+        if (p) { p.lon = act.lon; p.lat = act.lat; p.approx = act.approx; }
+        if (act.prevPatch) editPatch.updated[act.id] = act.prevPatch;
+        else {
+          delete editPatch.updated[act.id];
+          pinEls.get(act.id)?.classList.remove("edited");
+        }
+      } else if (act.type === "move_added") {
+        const p = poiMap.get(act.id);
+        const ad = editPatch.added.find(x => x.id === act.id);
+        if (p) { p.lon = act.lon; p.lat = act.lat; }
+        if (ad) { ad.lon = act.lon; ad.lat = act.lat; }
+      } else if (act.type === "add") {
+        const idx = POIS.findIndex(x => x.id === act.id);
+        if (idx >= 0) POIS.splice(idx, 1);
+        poiMap.delete(act.id);
+        pinEls.get(act.id)?.remove();
+        pinEls.delete(act.id);
+        editPatch.added = editPatch.added.filter(x => x.id !== act.id);
+        rebuildCatBar();
+      }
+      updateEditBar();
+      renderExplore();
+      renderNow();
+    });
+    document.getElementById("btnEditExport").addEventListener("click", () => {
+      const payload = { trip_id: CONFIG.id, crs: PROV.crs, updated: editPatch.updated, added: editPatch.added };
+      const jsonStr = JSON.stringify(payload, null, 2) + "\n";
+      document.getElementById("exportJson").value = jsonStr;
+      document.getElementById("exportModal").classList.add("open");
+      try {
+        const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `tripatlas-patch-${CONFIG.id}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      } catch (_) {}
+    });
+    document.getElementById("expCopy").addEventListener("click", () => {
+      const txt = document.getElementById("exportJson").value;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => showToast("补丁 JSON 已复制")).catch(() => showToast("请手动全选复制"));
+      else showToast("请手动全选复制");
+    });
+    document.getElementById("expClose").addEventListener("click", () => document.getElementById("exportModal").classList.remove("open"));
+    document.getElementById("npCancel").addEventListener("click", () => {
+      pendingAddCoord = null;
+      document.getElementById("addPinModal").classList.remove("open");
+    });
+    document.getElementById("npSave").addEventListener("click", () => {
+      if (!pendingAddCoord) return;
+      const pid = document.getElementById("npId").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+      const name = document.getElementById("npName").value.trim() || pid;
+      const short = document.getElementById("npShort").value.trim() || name.slice(0, 8);
+      const cat = document.getElementById("npCat").value;
+      const city = document.getElementById("npCity").value.trim();
+      if (!pid || poiMap.has(pid)) { showToast("请输入唯一有效的点位 ID"); return; }
+      const entry = {
+        id: pid, name, short, cat, city,
+        lon: pendingAddCoord.lon, lat: pendingAddCoord.lat,
+        badge: cat, fromHotel: "", desc: "校准模式新增点位", tips: "", pri: 70, approx: false,
+      };
+      POIS.push(entry);
+      poiMap.set(pid, entry);
+      mountPin(entry);
+      pinEls.get(pid)?.classList.add("edited");
+      editPatch.added.push(entry);
+      editUndoStack.push({ type: "add", id: pid });
+      pendingAddCoord = null;
+      state.addPinMode = false;
+      document.getElementById("addPinModal").classList.remove("open");
+      rebuildCatBar();
+      updateEditBar();
+      renderExplore();
+      renderNow();
+      showToast(`已新增点位：${short}`);
+    });
+  }
+
+  function openAddPinModal(lon, lat) {
+    pendingAddCoord = { lon: Number(lon.toFixed(6)), lat: Number(lat.toFixed(6)) };
+    document.getElementById("addPinCoords").textContent = `${PROV.crs}: ${pendingAddCoord.lon}, ${pendingAddCoord.lat}`;
+    document.getElementById("npId").value = `pin_${POIS.length + 1}`;
+    document.getElementById("npName").value = "";
+    document.getElementById("npShort").value = "";
+    document.getElementById("npCity").value = CONFIG.cities?.[0]?.id || "";
+    document.getElementById("addPinModal").classList.add("open");
+  }
+
+  function isPoiShown(p) {
+    if (p.id === state.selPoi || p.id === state.routeA || p.id === state.routeB) return true;
+    if (p.cat === "hotel") return true;
+    if (state.query) {
+      const q = state.query.toLowerCase();
+      return (p.name + p.short + p.badge + p.desc + p.tips).toLowerCase().includes(q);
+    }
+    if (state.cat === "all") return true;
+    if (state.cat === "spot") return p.cat === "spot";
+    if (state.cat === "food") return p.cat === "food";
+    if (state.cat === "shop") return p.cat === "shop";
+    if (state.cat === "avoid") return p.cat === "avoid";
+    if (p.cat === "food" || p.cat === "shop" || p.cat === "avoid") return false;
+    return (p.pri || 0) >= 72;
+  }
+
+  function computeActiveRoutes() {
+    if (state.showAllRoutes) return ROUTES.map(r => ({ ...r, isDynamic: false }));
+    if (state.routeA && state.routeB) return [findRouteBetween(state.routeA, state.routeB)];
+    if (state.selRoute) {
+      const cr = ROUTES.find(x => x.id === state.selRoute);
+      if (cr) return [{ ...cr, isDynamic: false }];
+    }
+    if (state.selPoi && poiMap.has(state.selPoi)) {
+      const p = poiMap.get(state.selPoi);
+      if (p.cat === "hotel") return [];
+      const homeId = findHomePoiFor(p);
+      if (homeId && homeId !== p.id) {
+        const direct = ROUTES.find(r => (r.pts[0] === homeId && r.pts[r.pts.length - 1] === p.id) || (r.pts[0] === p.id && r.pts[r.pts.length - 1] === homeId));
+        if (direct) return [{ ...direct, isDynamic: false }];
+      }
+      const touch = ROUTES.find(r => r.pts.includes(p.id));
+      if (touch) return [{ ...touch, isDynamic: false }];
+      if (homeId && homeId !== p.id) return [buildDynamicRoute(homeId, p.id)];
+    }
+    return [];
+  }
+
+  function buildDynamicRoute(idA, idB) {
+    const a = poiMap.get(idA), b = poiMap.get(idB);
+    const straight = haversineKm(a, b);
+    const roadKm = straight * 1.25;
+    let mode = "taxi", label = "", tip = "";
+    if (a.city && b.city && a.city !== b.city) {
+      mode = "transit";
+      label = `跨城约 ${Math.round(roadKm)} km`;
+      tip = `跨城行程：${a.short} ↔ ${b.short}（建议使用城际交通接驳）。`;
+    } else if (roadKm < 1.3) {
+      mode = "walk";
+      const mins = Math.max(2, Math.round(roadKm / 0.075));
+      label = `步行约 ${mins} 分钟`;
+      tip = `直线约 ${Math.round(straight * 1000)}m，具体路况请点外部地图导航。`;
+    } else {
+      mode = "taxi";
+      const mins = Math.max(4, Math.round(roadKm / 0.5 + 3));
+      label = `车程约 ${mins} 分钟`;
+      tip = `估算里程约 ${roadKm.toFixed(1)} km（实时路况以导航为准）。`;
+    }
+    return {
+      id: `dyn_${idA}_${idB}`, pts: [idA, idB], bend: 0.14, dash: true,
+      mode, label, dist: roadKm < 1 ? `${Math.round(roadKm * 1000)}m` : `~${roadKm.toFixed(1)}km`,
+      tip, isDynamic: true,
+    };
+  }
+
+  function findRouteBetween(idA, idB) {
+    const exact = ROUTES.find(r => (r.pts[0] === idA && r.pts[r.pts.length - 1] === idB) || (r.pts[0] === idB && r.pts[r.pts.length - 1] === idA));
+    if (exact) return { ...exact, isDynamic: false };
+    const shared = ROUTES.find(r => r.pts.includes(idA) && r.pts.includes(idB));
+    if (shared) return { ...shared, isDynamic: false };
+    return buildDynamicRoute(idA, idB);
+  }
+
+  function renderRoutes() {
+    const W = stage.clientWidth, H = stage.clientHeight;
+    routeSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const active = computeActiveRoutes();
+    if (!active.length) { routeSvg.innerHTML = ""; return []; }
+    const parts = [], pills = [];
+    for (const r of active) {
+      const coords = r.pts.map(id => poiMap.get(id)).filter(Boolean).map(p => worldToScreen(wxOf(p.lon), wyOf(p.lat)));
+      if (coords.length < 2) continue;
+      let d = "", mid = coords[0];
+      if (coords.length === 2 && r.bend) {
+        const [x1, y1] = coords[0], [x2, y2] = coords[1];
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        const cx = mx - (y2 - y1) * r.bend, cy = my + (x2 - x1) * r.bend;
+        d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        mid = [0.25 * x1 + 0.5 * cx + 0.25 * x2, 0.25 * y1 + 0.5 * cy + 0.25 * y2];
+      } else {
+        d = "M " + coords.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L ");
+        const i = Math.floor((coords.length - 1) / 2);
+        mid = [(coords[i][0] + coords[i + 1][0]) / 2, (coords[i][1] + coords[i + 1][1]) / 2];
+      }
+      const mm = MODE_META[r.mode] || MODE_META.taxi;
+      const sw = state.showAllRoutes ? mm.w : mm.w + 1.2;
+      const dash = r.dash ? ` stroke-dasharray="8 6"` : "";
+      const flow = (!state.showAllRoutes && r.dash && r.mode !== "avoid") ? " route-flow" : "";
+      parts.push(`<path class="route-halo" d="${d}" stroke-width="${(sw + 4).toFixed(1)}"/>`);
+      parts.push(`<path class="route-core${flow}" d="${d}" stroke="${mm.color}" stroke-width="${sw.toFixed(1)}"${dash}/>`);
+      parts.push(`<path class="route-hit" data-rid="${esc(r.id)}" d="${d}"/>`);
+      const span = Math.hypot(coords[0][0] - coords[coords.length - 1][0], coords[0][1] - coords[coords.length - 1][1]);
+      if (span > 44 && mid[0] > 0 && mid[0] < W && mid[1] > 0 && mid[1] < H) {
+        pills.push({ r, x: mid[0], y: mid[1], color: mm.color });
+      }
+    }
+    routeSvg.innerHTML = parts.join("");
+    routeSvg.querySelectorAll(".route-hit").forEach(el => {
+      el.addEventListener("click", e => {
+        e.stopPropagation();
+        const hit = active.find(x => x.id === el.dataset.rid);
+        if (hit) showRouteBanner(hit);
+      });
+    });
+    return pills;
+  }
+
+  function estLabelW(str, fs) {
+    let w = 10;
+    for (const ch of str) w += ch.charCodeAt(0) > 127 ? fs : fs * 0.56;
+    return w;
+  }
+  function rectsHit(a, b) { return !(a.x1 + 3 < b.x0 || a.x0 > b.x1 + 3 || a.y1 + 2 < b.y0 || a.y0 > b.y1 + 2); }
+  function safeBounds() {
+    const W = stage.clientWidth, H = stage.clientHeight;
+    if (isMobile()) {
+      const sh = state.sheet === "half" ? H * 0.52 : (state.sheet === "full" ? H * 0.84 : 94);
+      return { x0: 6, y0: 88, x1: W - 46, y1: H - sh - 8 };
+    }
+    return { x0: state.panelClosed ? 56 : 398, y0: 92, x1: W - 56, y1: H - 22 };
+  }
+
+  function renderPinsAndLabels(routePills) {
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const sb = safeBounds();
+    const allPinBoxes = [], impPinBoxes = [], labelBoxes = [], visiblePois = [];
+    const lblFrag = document.createDocumentFragment();
+
+    for (const p of POIS) {
+      const el = pinEls.get(p.id);
+      if (!el) continue;
+      if (!isPoiShown(p)) { el.style.display = "none"; continue; }
+      const [sx, sy] = worldToScreen(wxOf(p.lon), wyOf(p.lat));
+      if (sx < -42 || sx > W + 42 || sy < -42 || sy > H + 42) { el.style.display = "none"; continue; }
+      const isSel = state.selPoi === p.id, isA = state.routeA === p.id, isB = state.routeB === p.id;
+      const zScale = state.z < 11.5 ? 0.84 : (state.z < 13.5 ? 0.93 : 1.0);
+      const sc = (isSel || isA || isB) ? 1.22 : zScale;
+      const vis = getPoiVisual(p);
+      el.style.display = "flex";
+      el.classList.toggle("sel", isSel && !isA && !isB);
+      el.classList.toggle("ep-a", isA);
+      el.classList.toggle("ep-b", isB);
+      el.style.background = isA ? "#0F766E" : (isB ? "#B83B2A" : vis.color);
+      el.textContent = isA ? "起" : (isB ? "终" : vis.glyph);
+      el.style.transform = `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) translate(-50%, -50%) scale(${sc})`;
+      const isImp = p.cat === "hotel" || isSel || isA || isB;
+      const r = (isImp ? 15 : 11) * sc;
+      const pbox = { x0: sx - r, y0: sy - r, x1: sx + r, y1: sy + r };
+      allPinBoxes.push(pbox);
+      if (isImp) impPinBoxes.push(pbox);
+      const pr = (isA || isB ? 1500 : 0) + (isSel ? 1000 : 0) + (p.cat === "hotel" ? 500 : 0) +
+        (state.cat === p.cat ? 120 : 0) + (vis.isTop ? 35 : 0) + (p.pri || 0) +
+        Math.max(0, 40 - haversineKm({ lon: lonOf(state.cx), lat: latOf(state.cy) }, p) * 6);
+      visiblePois.push({ p, sx, sy, isSel, isA, isB, pr });
+    }
+    visiblePois.sort((a, b) => b.pr - a.pr);
+
+    const boosted = ["spot", "food", "shop", "avoid"].includes(state.cat);
+    const maxLabels = isMobile() ? (boosted ? 14 : (state.cat === "all" ? 12 : 9)) : (boosted ? 22 : (state.cat === "all" ? 20 : 14));
+    let shownLabels = 0;
+    for (const { p, sx, sy, isSel, isA, isB } of visiblePois) {
+      const important = isSel || isA || isB || p.cat === "hotel";
+      if (!important && shownLabels >= maxLabels) continue;
+      const txt = isA ? `起 · ${p.short}` : (isB ? `终 · ${p.short}` : (p.cat === "hotel" ? (p.map_label || `★ ${p.short}`) : p.short));
+      const fs = important ? 11.4 : 10.6;
+      const lw = estLabelW(txt, fs) + ((p.cat === "food" || p.cat === "shop") ? 4 : 0);
+      const lh = 18, off = important ? 16 : 13;
+      const cands = [
+        { x0: sx + off, y0: sy - lh / 2 },
+        { x0: sx - off - lw, y0: sy - lh / 2 },
+        { x0: sx - lw / 2, y0: sy + off },
+        { x0: sx - lw / 2, y0: sy - off - lh },
+        { x0: sx + off * 0.7, y0: sy + off * 0.7 },
+        { x0: sx - off * 0.7 - lw, y0: sy - off * 0.7 - lh },
+      ];
+      let chosen = null;
+      for (const c of cands) {
+        const box = { x0: c.x0, y0: c.y0, x1: c.x0 + lw, y1: c.y0 + lh };
+        if (box.x0 < sb.x0 || box.x1 > sb.x1 || box.y0 < sb.y0 || box.y1 > sb.y1) continue;
+        if (!labelBoxes.some(b => rectsHit(box, b)) && !allPinBoxes.some(b => rectsHit(box, b))) { chosen = box; break; }
+      }
+      if (!chosen) {
+        for (const c of cands) {
+          const box = { x0: c.x0, y0: c.y0, x1: c.x0 + lw, y1: c.y0 + lh };
+          if (box.x0 < sb.x0 || box.x1 > sb.x1 || box.y0 < sb.y0 || box.y1 > sb.y1) continue;
+          if (!labelBoxes.some(b => rectsHit(box, b)) && !impPinBoxes.some(b => rectsHit(box, b))) { chosen = box; break; }
+        }
+      }
+      if (!chosen && important) {
+        const x0 = clamp(sx - lw / 2, 8, W - lw - 8);
+        const y0 = clamp(sy - off - lh - 4, 8, H - lh - 8);
+        chosen = { x0, y0, x1: x0 + lw, y1: y0 + lh };
+      }
+      if (chosen) {
+        labelBoxes.push(chosen);
+        shownLabels++;
+        const lb = document.createElement("div");
+        lb.className = `poi-lbl ${p.cat}${isSel && !isA && !isB ? " sel" : ""}${isA ? " ep" : ""}${isB ? " ep-b" : ""}`;
+        lb.textContent = txt;
+        lb.style.transform = `translate3d(${chosen.x0.toFixed(1)}px, ${chosen.y0.toFixed(1)}px, 0)`;
+        lb.addEventListener("click", e => { e.stopPropagation(); handlePinClick(p.id); });
+        lblFrag.appendChild(lb);
+      }
+    }
+
+    for (const rp of routePills) {
+      const pw = estLabelW(rp.r.label, 11) + 8, ph = 22;
+      const x0 = clamp(rp.x - pw / 2, 8, W - pw - 8);
+      const baseY = clamp(rp.y - ph / 2, 8, H - ph - 8);
+      let y0 = baseY;
+      for (const dy of [0, -24, 24, -44, 44]) {
+        const ty = clamp(baseY + dy, 8, H - ph - 8);
+        if (!labelBoxes.some(b => rectsHit({ x0, y0: ty, x1: x0 + pw, y1: ty + ph }, b))) { y0 = ty; break; }
+      }
+      labelBoxes.push({ x0, y0, x1: x0 + pw, y1: y0 + ph });
+      const pill = document.createElement("div");
+      pill.className = "route-pill";
+      pill.style.background = rp.color;
+      pill.style.transform = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0)`;
+      pill.textContent = rp.r.label;
+      pill.addEventListener("click", e => { e.stopPropagation(); showRouteBanner(rp.r); });
+      lblFrag.appendChild(pill);
+    }
+
+    labelLayer.innerHTML = "";
+    labelLayer.appendChild(lblFrag);
+  }
+
+  function renderScale() {
+    const latRad = latOf(state.cy) * Math.PI / 180;
+    const mPerPx = 156543.03392 * Math.cos(latRad) / Math.pow(2, state.z);
+    const nice = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
+    let target = (nice[0] / mPerPx > 120) ? nice[0] : nice[nice.length - 1];
+    for (const n of nice) {
+      const px = n / mPerPx;
+      if (px >= 48 && px <= 120) { target = n; break; }
+    }
+    document.getElementById("scaleBar").style.width = clamp(target / mPerPx, 34, 124).toFixed(0) + "px";
+    document.getElementById("scaleTxt").textContent = target >= 1000 ? (target / 1000) + " km" : target + " m";
+  }
+
+  let rafPending = false;
+  function renderNow() {
+    renderPlates();
+    renderTiles();
+    const pills = renderRoutes();
+    renderPinsAndLabels(pills);
+    renderScale();
+  }
+  function render() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => { rafPending = false; renderNow(); });
+  }
+
+  let flyRaf = null;
+  function flyTo(lon, lat, z, instant = false, useOffset = true) {
+    if (flyRaf) { cancelAnimationFrame(flyRaf); flyRaf = null; }
+    const tz = clamp(z, MIN_Z, MAX_Z);
+    const worldPx = 256 * Math.pow(2, tz);
+    const { ox, oy } = useOffset ? framingOffsetPx() : { ox: 0, oy: 0 };
+    const [tx, ty] = clampCenter(wxOf(lon) - ox / worldPx, wyOf(lat) - oy / worldPx);
+    if (instant) { state.cx = tx; state.cy = ty; state.z = tz; renderNow(); return; }
+    const sx = state.cx, sy = state.cy, sz = state.z, t0 = performance.now(), dur = 360;
+    function step(now) {
+      const k = clamp((now - t0) / dur, 0, 1);
+      const e = 1 - Math.pow(1 - k, 3);
+      state.cx = sx + (tx - sx) * e;
+      state.cy = sy + (ty - sy) * e;
+      state.z = sz + (tz - sz) * e;
+      renderNow();
+      if (k < 1) flyRaf = requestAnimationFrame(step);
+      else flyRaf = null;
+    }
+    flyRaf = requestAnimationFrame(step);
+  }
+
+  function fitCoords(pts) {
+    if (!pts.length) return;
+    let minX = 1, maxX = 0, minY = 1, maxY = 0;
+    for (const [lon, lat] of pts) {
+      const x = wxOf(lon), y = wyOf(lat);
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+    const availW = isMobile() ? stage.clientWidth * 0.72 : Math.max(300, stage.clientWidth - (state.panelClosed ? 110 : 490));
+    const availH = isMobile() ? stage.clientHeight * 0.36 : Math.max(280, stage.clientHeight - 250);
+    const dx = Math.max(maxX - minX, 0.000018), dy = Math.max(maxY - minY, 0.000018);
+    const tz = clamp(Math.min(Math.log2(availW / (256 * dx)), Math.log2(availH / (256 * dy))) - 0.12, MIN_Z, 15.8);
+    flyTo(lonOf((minX + maxX) / 2), latOf((minY + maxY) / 2), tz);
+  }
+
+  function updatePickUI() {
+    stage.classList.toggle("picking", state.pickMode);
+    document.getElementById("btnAbMode").classList.toggle("active", state.pickMode || !!(state.routeA && state.routeB));
+    const pb = document.getElementById("pickBanner");
+    if (!state.pickMode) { pb.classList.add("hidden"); return; }
+    pb.classList.remove("hidden");
+    document.getElementById("pickText").textContent = !state.routeA
+      ? "第 1 步：请点击地图上的起点"
+      : `起点「${poiMap.get(state.routeA)?.short}」· 第 2 步：点击终点`;
+  }
+  function enterPickMode(prefillA = null) {
+    state.pickMode = true; state.addPinMode = false;
+    state.selRoute = null; state.routeA = prefillA; state.routeB = null; state.selPoi = null;
+    document.getElementById("routeBanner").classList.add("hidden");
+    if (isMobile() && state.sheet !== "peek") setSheet("peek");
+    renderExplore(); updatePickUI(); updateEditBar(); renderNow();
+  }
+  function exitPickMode(keepRoute = false) {
+    state.pickMode = false;
+    if (!keepRoute) { state.routeA = null; state.routeB = null; document.getElementById("routeBanner").classList.add("hidden"); }
+    updatePickUI(); renderNow();
+  }
+
+  function showRouteBanner(r) {
+    const mm = MODE_META[r.mode] || MODE_META.taxi;
+    const pA = poiMap.get(r.pts[0]), pB = poiMap.get(r.pts[r.pts.length - 1]);
+    if (!pA || !pB) return;
+    document.getElementById("rbTitle").textContent = `${mm.name} · ${pA.short} → ${pB.short}`;
+    document.getElementById("rbSub").textContent = `${r.label}${r.dist ? " · " + r.dist : ""}${r.tip ? "｜" + r.tip : ""}`;
+    const rb = document.getElementById("routeBanner");
+    rb.style.borderLeftColor = mm.color;
+    const navInfo = navRouteUrl(pA, pB, r.mode);
+    const navEl = document.getElementById("rbNav");
+    if (navInfo) {
+      navEl.href = navInfo.url;
+      navEl.textContent = navInfo.label;
+      navEl.classList.remove("hidden");
+    } else {
+      navEl.classList.add("hidden");
+    }
+    rb.classList.remove("hidden");
+  }
+
+  function setABRoute(idA, idB) {
+    state.routeA = idA; state.routeB = idB; state.selPoi = null; state.selRoute = null; state.pickMode = false;
+    updatePickUI();
+    const r = findRouteBetween(idA, idB);
+    showRouteBanner(r); renderExplore();
+    fitCoords(r.pts.map(id => { const p = poiMap.get(id); return [p.lon, p.lat]; }));
+    if (isMobile() && state.sheet !== "peek") setSheet("peek");
+  }
+
+  function handlePinClick(pid) {
+    if (state.pickMode) {
+      if (!state.routeA) { state.routeA = pid; updatePickUI(); renderNow(); }
+      else if (pid === state.routeA) showToast("请选择另一个地点作为终点");
+      else setABRoute(state.routeA, pid);
+      return;
+    }
+    selectPoi(pid, true);
+  }
+
+  // Drawer / Bottom Sheet
+  const btnSheetToggle = document.getElementById("btnSheetToggle");
+  const btnSheetFull = document.getElementById("btnSheetFull");
+  function updateSheetHint() {
+    let peekHint = "上拉看行程 / 必去列表";
+    if (["spot", "food", "shop", "avoid"].includes(state.cat)) peekHint = `上拉看 ${catSummaryText(state.cat)}（按近远排序）`;
+    else if (state.cat === "all") peekHint = `上拉看全部 ${POIS.length} 处地点`;
+    document.getElementById("sheetHint").textContent = state.sheet === "peek" ? peekHint : "下滑或点「收起」返回地图";
+    if (btnSheetToggle) btnSheetToggle.textContent = state.sheet === "peek" ? "展开 ▴" : "收起 ▾";
+    if (btnSheetFull) btnSheetFull.classList.toggle("hidden", state.sheet !== "half");
+  }
+  function setSheet(mode) {
+    state.sheet = mode;
+    sidePanel.style.height = "";
+    sidePanel.classList.remove("dragging-sheet", "sheet-peek", "sheet-half", "sheet-full");
+    sidePanel.classList.add("sheet-" + mode);
+    document.body.classList.toggle("sheet-expanded", mode !== "peek");
+    document.body.classList.toggle("sheet-full-on", mode === "full");
+    updateSheetHint();
+    setTimeout(renderNow, 240);
+  }
+  function switchDTab(name) {
+    if (name === "notes" && !CONFIG.has_notes_tab) name = "explore";
+    document.querySelectorAll(".dtab").forEach(b => b.classList.toggle("active", b.dataset.dtab === name));
+    document.querySelectorAll(".dview").forEach(v => v.classList.toggle("active", v.id === "dview-" + name));
+    if (isMobile() && name !== "explore" && state.sheet === "peek") setSheet("full");
+    if (!isMobile() && state.panelClosed) { state.panelClosed = false; document.body.classList.remove("panel-closed"); renderNow(); }
+  }
+  document.querySelectorAll(".dtab").forEach(b => b.addEventListener("click", () => switchDTab(b.dataset.dtab)));
+  btnSheetToggle.addEventListener("click", e => { e.stopPropagation(); setSheet(state.sheet === "peek" ? "half" : "peek"); });
+  btnSheetFull.addEventListener("click", e => { e.stopPropagation(); setSheet("full"); });
+
+  const sheetHandle = document.getElementById("sheetHandle");
+  let shDrag = null;
+  sheetHandle.addEventListener("pointerdown", e => {
+    if (!isMobile() || e.target.closest(".sheet-act-btn")) return;
+    try { sheetHandle.setPointerCapture(e.pointerId); } catch (_) {}
+    shDrag = { id: e.pointerId, startY: e.clientY, startT: performance.now(), startH: sidePanel.getBoundingClientRect().height, moved: false, curH: sidePanel.getBoundingClientRect().height };
+  });
+  sheetHandle.addEventListener("pointermove", e => {
+    if (!shDrag || e.pointerId !== shDrag.id) return;
+    const dy = e.clientY - shDrag.startY;
+    if (!shDrag.moved && Math.abs(dy) < 6) return;
+    shDrag.moved = true;
+    sidePanel.classList.add("dragging-sheet");
+    shDrag.curH = clamp(shDrag.startH - dy, 84, window.innerHeight * 0.88);
+    sidePanel.style.height = shDrag.curH + "px";
+  });
+  function endSheetDrag(e) {
+    if (!shDrag || (e && e.pointerId !== undefined && e.pointerId !== shDrag.id)) return;
+    const d = shDrag; shDrag = null;
+    sidePanel.classList.remove("dragging-sheet"); sidePanel.style.height = "";
+    if (!d.moved) { setSheet(state.sheet === "peek" ? "half" : "peek"); return; }
+    const dy = (e ? e.clientY : d.startY) - d.startY;
+    const vy = dy / Math.max(16, performance.now() - d.startT);
+    const H = window.innerHeight, peekH = 94, halfH = H * 0.52, fullH = H * 0.84;
+    if (dy > 130 || (vy > 0.38 && state.sheet !== "peek")) setSheet(state.sheet === "full" && dy < 160 && d.curH > halfH * 0.85 ? "half" : "peek");
+    else if (dy < -130 || (vy < -0.38 && state.sheet !== "full")) setSheet(state.sheet === "peek" && dy > -160 && d.curH < fullH * 0.85 ? "half" : "full");
+    else {
+      const dists = [["peek", Math.abs(d.curH - peekH)], ["half", Math.abs(d.curH - halfH)], ["full", Math.abs(d.curH - fullH)]].sort((a, b) => a[1] - b[1]);
+      setSheet(dists[0][0]);
+    }
+  }
+  sheetHandle.addEventListener("pointerup", endSheetDrag);
+  sheetHandle.addEventListener("pointercancel", endSheetDrag);
+
+  const panelBodyEl = sidePanel.querySelector(".panel-body");
+  let pbTouch = null;
+  panelBodyEl.addEventListener("touchstart", e => {
+    if (!isMobile() || state.sheet === "peek" || panelBodyEl.scrollTop > 1 || e.touches.length !== 1) return;
+    pbTouch = { startY: e.touches[0].clientY, startH: sidePanel.getBoundingClientRect().height, pulling: false, dy: 0 };
+  }, { passive: true });
+  panelBodyEl.addEventListener("touchmove", e => {
+    if (!pbTouch || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - pbTouch.startY;
+    pbTouch.dy = dy;
+    if (!pbTouch.pulling && dy > 10 && panelBodyEl.scrollTop <= 1) pbTouch.pulling = true;
+    if (pbTouch.pulling && dy > 0) {
+      e.preventDefault();
+      sidePanel.classList.add("dragging-sheet");
+      sidePanel.style.height = clamp(pbTouch.startH - dy, 84, window.innerHeight * 0.88) + "px";
+    }
+  }, { passive: false });
+  function endPbTouch() {
+    if (!pbTouch) return;
+    const t = pbTouch; pbTouch = null;
+    if (!t.pulling) return;
+    sidePanel.classList.remove("dragging-sheet"); sidePanel.style.height = "";
+    setSheet(t.dy > 55 ? "peek" : state.sheet);
+  }
+  panelBodyEl.addEventListener("touchend", endPbTouch);
+  panelBodyEl.addEventListener("touchcancel", endPbTouch);
+
+  document.getElementById("btnClosePanel").addEventListener("click", () => {
+    state.panelClosed = true; document.body.classList.add("panel-closed"); setTimeout(renderNow, 240);
+  });
+  document.getElementById("panelToggle").addEventListener("click", () => {
+    state.panelClosed = false; document.body.classList.remove("panel-closed"); setTimeout(renderNow, 240);
+  });
+
+  // Explore Panel
+  function renderExplore() {
+    document.getElementById("dview-explore").classList.toggle("has-detail", !!(state.selPoi && poiMap.has(state.selPoi)));
+    const slot = document.getElementById("poiDetailSlot");
+    if (state.selPoi && poiMap.has(state.selPoi)) {
+      const p = poiMap.get(state.selPoi);
+      const med = p.img && MEDIA[p.img] ? MEDIA[p.img] : null;
+      const bCls = p.cat === "avoid" ? " avoid" : (p.cat === "hotel" ? " hotel" : "");
+      const nav = navPoiUrl(p);
+      slot.innerHTML = `
+        <article class="poi-detail" data-detail-id="${esc(p.id)}">
+          ${med ? `<div class="pd-img-wrap"><img class="pd-img" src="${med.src}" alt="${esc(med.cap)}" data-cap="${esc(med.cap)}"/><button class="pd-close" id="pdClose" aria-label="关闭详情">✕</button></div>` : ""}
+          <div class="pd-body">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+              <span class="pd-badge${bCls}">${esc(p.badge || p.cat)}</span>
+              ${!med ? `<button class="hdr-close" id="pdClose" aria-label="关闭详情">✕</button>` : ""}
+            </div>
+            <div class="pd-title">${esc(p.name)}</div>
+            ${p.fromHotel ? `<div class="pd-hotel">交通：${esc(p.fromHotel)}</div>` : ""}
+            ${p.desc ? `<p class="pd-desc">${esc(p.desc)}</p>` : ""}
+            ${p.tips ? `<div class="pd-tip">${esc(p.tips)}</div>` : ""}
+            <div class="pd-actions">
+              <a class="pd-btn primary" href="${nav.url}" target="_blank" rel="noopener">${esc(nav.label)}</a>
+              ${nav.altUrl ? `<a class="pd-btn" href="${nav.altUrl}" target="_blank" rel="noopener">${esc(nav.altLabel)}</a>` : ""}
+              <button class="pd-btn warn" id="btnRouteFromHere">查两点路线</button>
+              <button class="pd-btn" id="btnCopyCoord">复制坐标</button>
+              ${p.note_section && CONFIG.has_notes_tab ? `<button class="pd-btn teal" id="btnJumpNote">查看攻略笔记</button>` : ""}
+            </div>
+            <div class="pd-coords">${esc(PROV.crs)}：${p.lon.toFixed(5)}, ${p.lat.toFixed(5)}${p.approx ? "（参考定位 · 建议核对门牌或用 ?edit=1 拖拽）" : ""}</div>
+          </div>
+        </article>`;
+      document.getElementById("pdClose").addEventListener("click", () => clearMapSelection());
+      document.getElementById("btnRouteFromHere").addEventListener("click", () => enterPickMode(p.id));
+      document.getElementById("btnCopyCoord").addEventListener("click", () => {
+        const txt = `${p.lon},${p.lat}`;
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => showToast(`已复制坐标：${txt}`)).catch(() => showToast(`坐标：${txt}`));
+        else showToast(`坐标：${txt}`);
+      });
+      const jBtn = document.getElementById("btnJumpNote");
+      if (jBtn) jBtn.addEventListener("click", () => jumpToNote(p.note_section, p.note_query || ""));
+      const imgEl = slot.querySelector(".pd-img");
+      if (imgEl) imgEl.addEventListener("click", () => openLightbox(imgEl.src, imgEl.dataset.cap));
+    } else {
+      slot.innerHTML = "";
+    }
+
+    const showDayBlock = DAYS.length > 0 && DAY_MAP.has(state.day) && !state.query && state.cat === "core";
+    const dayBarEl = document.getElementById("dayBar");
+    if (DAYS.length > 0) dayBarEl.classList.toggle("hidden", !(state.cat === "core" && !state.query));
+    const dBox = document.getElementById("dayScheduleBox");
+    if (showDayBlock) {
+      const dp = DAY_MAP.get(state.day);
+      dBox.innerHTML = `
+        <div class="day-summary"><strong>${esc(dp.title)}</strong><span>${esc(dp.sub || "")}</span></div>
+        ${dp.items.map(it => `
+          <div class="step-card${state.selPoi === it.poi ? " active" : ""}" data-pid="${esc(it.poi)}">
+            <div class="step-time">${esc(it.time)}</div>
+            <div class="step-title">${esc(it.title)}</div>
+            <div class="step-sub">${esc(it.sub || "")}</div>
+          </div>`).join("")}`;
+      dBox.querySelectorAll(".step-card").forEach(el => el.addEventListener("click", () => selectPoi(el.dataset.pid, true)));
+    } else {
+      dBox.innerHTML = "";
+    }
+
+    const headNames = {
+      core: "必去地标与住宿",
+      spot: "全部景点（按距中心排序）",
+      food: "吃喝点位（按距中心排序）",
+      shop: "特产与文创",
+      avoid: "避坑 / 提醒",
+      all: "全部点位",
+    };
+    document.getElementById("poiListHead").textContent = state.query ? "搜索结果" : (headNames[state.cat] || "当前显示点位");
+    const camPt = { lon: lonOf(state.cx), lat: latOf(state.cy) };
+    const list = POIS.filter(p => {
+      if (!isPoiShown(p)) return false;
+      if (!state.query && ["spot", "food", "shop", "avoid"].includes(state.cat)) return p.cat === state.cat;
+      return true;
+    }).sort((a, b) => {
+      if (state.cat === "core") {
+        if (a.cat === "hotel" && b.cat !== "hotel") return -1;
+        if (b.cat === "hotel" && a.cat !== "hotel") return 1;
+      }
+      return haversineKm(camPt, a) - haversineKm(camPt, b);
+    });
+
+    const legEl = document.getElementById("subLegend");
+    if (!state.query && (state.cat === "food" || state.cat === "shop")) {
+      const seen = new Map();
+      for (const p of list) {
+        const v = getPoiVisual(p);
+        if (v.subName && !seen.has(v.subName)) seen.set(v.subName, v);
+      }
+      if (seen.size > 0) {
+        legEl.classList.remove("hidden");
+        legEl.innerHTML = [...seen.values()].map(v =>
+          `<span><i class="sl-dot" style="background:${v.color}">${esc(v.glyph)}</i>${esc(v.subName)}</span>`
+        ).join("");
+      } else {
+        legEl.classList.add("hidden");
+      }
+    } else {
+      legEl.classList.add("hidden");
+    }
+
+    document.getElementById("poiCount").textContent = `${list.length} 处`;
+    document.getElementById("poiList").innerHTML = list.map(p => {
+      const vis = getPoiVisual(p);
+      return `<div class="poi-row${state.selPoi === p.id ? " active" : ""}" data-pid="${esc(p.id)}">
+        <span class="pr-dot" style="background:${vis.color}">${esc(vis.glyph)}</span>
+        <div class="pr-info">
+          <div class="pr-name">${esc(p.name)}</div>
+          <div class="pr-meta">${esc(p.badge || p.cat)}${p.fromHotel ? " · " + esc(p.fromHotel) : ""}</div>
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("#poiList .poi-row").forEach(el => el.addEventListener("click", () => selectPoi(el.dataset.pid, true)));
+  }
+
+  function clearMapSelection() {
+    state.selPoi = null; state.selRoute = null; state.routeA = null; state.routeB = null; state.pickMode = false;
+    updatePickUI();
+    document.getElementById("routeBanner").classList.add("hidden");
+    renderExplore(); renderNow();
+  }
+  function selectPoi(pid, doFly = true) {
+    const p = poiMap.get(pid);
+    if (!p) return;
+    state.selPoi = pid; state.selRoute = null; state.routeA = null; state.routeB = null; state.pickMode = false;
+    updatePickUI(); switchDTab("explore");
+    if (isMobile() && state.sheet === "peek") setSheet("half");
+    const routes = computeActiveRoutes();
+    if (routes.length) showRouteBanner(routes[0]);
+    else document.getElementById("routeBanner").classList.add("hidden");
+    renderExplore();
+    sidePanel.querySelector(".panel-body").scrollTop = 0;
+    if (doFly) {
+      if (routes.length && routes[0].pts.length >= 2) {
+        fitCoords(routes[0].pts.map(id => { const q = poiMap.get(id); return [q.lon, q.lat]; }));
+      } else {
+        flyTo(p.lon, p.lat, Math.max(state.z, p.cat === "food" ? 15.0 : 13.0));
+      }
+    } else renderNow();
+  }
+  function selectRoute(rid) {
+    const r = ROUTES.find(x => x.id === rid);
+    if (!r) return;
+    state.selRoute = rid; state.selPoi = null; state.routeA = null; state.routeB = null; state.pickMode = false;
+    updatePickUI(); showRouteBanner(r); renderExplore();
+    fitCoords(r.pts.map(id => { const p = poiMap.get(id); return [p.lon, p.lat]; }));
+  }
+
+  document.getElementById("rbClose").addEventListener("click", () => clearMapSelection());
+  document.getElementById("rbSwap").addEventListener("click", () => enterPickMode(null));
+  document.getElementById("btnAbMode").addEventListener("click", () => {
+    if (state.pickMode || (state.routeA && state.routeB)) exitPickMode(false);
+    else enterPickMode(null);
+  });
+  document.getElementById("btnPickCancel").addEventListener("click", () => exitPickMode(false));
+
+  // Notes deep jump
+  function clearNoteFocus() {
+    document.querySelectorAll("mark.hl-focus").forEach(m => {
+      const parent = m.parentNode;
+      parent.replaceChild(document.createTextNode(m.textContent), m);
+      parent.normalize();
+    });
+  }
+  function highlightFirstIn(container, q) {
+    if (!q) return null;
+    const w = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = w.nextNode())) {
+      const idx = node.nodeValue.indexOf(q);
+      if (idx >= 0) {
+        const frag = document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(node.nodeValue.slice(0, idx)));
+        const mark = document.createElement("mark");
+        mark.className = "hl-focus";
+        mark.textContent = q;
+        frag.appendChild(mark);
+        frag.appendChild(document.createTextNode(node.nodeValue.slice(idx + q.length)));
+        node.parentNode.replaceChild(frag, node);
+        return mark;
+      }
+    }
+    return null;
+  }
+  function jumpToNote(secId, q = "") {
+    if (!secId) return;
+    switchDTab("notes");
+    if (isMobile()) setSheet("full");
+    clearNoteFocus();
+    let targetEl = null;
+    document.querySelectorAll("details.lp-acc").forEach(d => {
+      d.classList.remove("hidden");
+      if (d.dataset.sec === secId) {
+        d.open = true;
+        const body = d.querySelector(`.lp-page-block[data-sec-body="${secId}"]`) || d;
+        targetEl = (q && highlightFirstIn(body, q)) || body;
+      } else {
+        d.open = false;
+      }
+    });
+    if (targetEl) {
+      const pb = sidePanel.querySelector(".panel-body");
+      const doScroll = () => {
+        const pRect = pb.getBoundingClientRect();
+        const tRect = targetEl.getBoundingClientRect();
+        const stickyH = 92;
+        const pad = tRect.height > pb.clientHeight * 0.5 ? stickyH : Math.max(stickyH, (pb.clientHeight - tRect.height) * 0.42);
+        pb.scrollTop = Math.max(0, pb.scrollTop + (tRect.top - pRect.top) - pad);
+      };
+      doScroll();
+      requestAnimationFrame(() => requestAnimationFrame(doScroll));
+    }
+  }
+
+  function renderRoutesList() {
+    const filtered = ROUTES.filter(r => state.routeCity === "all" || !r.city || r.city === state.routeCity || r.city === "both");
+    document.getElementById("routeList").innerHTML = filtered.length
+      ? filtered.map(r => {
+          const mm = MODE_META[r.mode] || MODE_META.taxi;
+          const fromN = poiMap.get(r.pts[0])?.short || "";
+          const toN = poiMap.get(r.pts[r.pts.length - 1])?.short || "";
+          return `<div class="rt-item" data-rid="${esc(r.id)}">
+            <div class="rt-top"><span class="rt-lbl">${esc(fromN)} → ${esc(toN)}</span><span class="rt-mode" style="background:${mm.color}">${esc(mm.name)}</span></div>
+            <div style="font-size:12px;font-weight:700;color:var(--indigo);margin-top:2px;">${esc(r.label)}${r.dist ? " · " + esc(r.dist) : ""}</div>
+            ${r.tip ? `<div class="rt-tip">${esc(r.tip)}</div>` : ""}
+          </div>`;
+        }).join("")
+      : `<div style="font-size:12px;color:var(--ink-soft);">暂无预设路线；可使用「查路线」在地图上任选两点。</div>`;
+    document.querySelectorAll("#routeList .rt-item").forEach(el => el.addEventListener("click", () => {
+      if (isMobile()) setSheet("peek");
+      selectRoute(el.dataset.rid);
+    }));
+  }
+  document.querySelectorAll("#rtFilter .mp-btn").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll("#rtFilter .mp-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active"); state.routeCity = btn.dataset.rcity; renderRoutesList();
+  }));
+
+  function doJump(key, instant = false) {
+    const v = VIEWS.get(key);
+    if (!v) return;
+    state.lastJump = key;
+    document.querySelectorAll("#jumpBar .chip").forEach(b => b.classList.toggle("active", b.dataset.jump === key));
+    flyTo(v.lon, v.lat, v.z, instant, true);
+    renderExplore();
+  }
+  document.querySelectorAll("#jumpBar .chip").forEach(b => b.addEventListener("click", () => doJump(b.dataset.jump)));
+
+  function setCat(c, opts = {}) {
+    state.cat = c;
+    stage.classList.toggle("cat-spot", c === "spot");
+    stage.classList.toggle("cat-food", c === "food");
+    stage.classList.toggle("cat-shop", c === "shop");
+    stage.classList.toggle("cat-avoid", c === "avoid");
+    document.querySelectorAll("#catBar .chip").forEach(x => x.classList.toggle("active", x.dataset.cat === c));
+    updateSheetHint();
+    if (!opts.noAutoZoom && (c === "food" || c === "shop") && state.z < 12.8) {
+      const cur = { lon: lonOf(state.cx), lat: latOf(state.cy) };
+      const townViews = CONFIG.views.filter(v => v.z >= 13.0);
+      if (townViews.length) {
+        townViews.sort((a, b) => haversineKm(cur, a) - haversineKm(cur, b));
+        doJump(townViews[0].id, !!opts.instant);
+      } else {
+        const matches = POIS.filter(p => p.cat === c);
+        if (matches.length) {
+          matches.sort((a, b) => haversineKm(cur, a) - haversineKm(cur, b));
+          flyTo(matches[0].lon, matches[0].lat, 13.8, !!opts.instant, true);
+        }
+      }
+    }
+    renderExplore(); renderNow();
+  }
+
+  document.querySelectorAll("#dayBar .mp-btn").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("#dayBar .mp-btn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    state.day = Number(b.dataset.day);
+    clearMapSelection();
+    const dp = DAY_MAP.get(state.day);
+    if (dp && dp.view && VIEWS.has(dp.view)) doJump(dp.view);
+  }));
+
+  document.getElementById("poiSearch").addEventListener("input", e => {
+    state.query = e.target.value.trim(); renderExplore(); renderNow();
+  });
+
+  document.getElementById("btnZoomIn").addEventListener("click", () => {
+    const [wx, wy] = screenToWorld(stage.clientWidth / 2, stage.clientHeight / 2);
+    flyTo(lonOf(wx), latOf(wy), state.z + 0.85, false, false);
+  });
+  document.getElementById("btnZoomOut").addEventListener("click", () => {
+    const [wx, wy] = screenToWorld(stage.clientWidth / 2, stage.clientHeight / 2);
+    flyTo(lonOf(wx), latOf(wy), state.z - 0.85, false, false);
+  });
+  document.getElementById("btnReset").addEventListener("click", () => doJump(state.lastJump));
+
+  const morePop = document.getElementById("morePop");
+  document.getElementById("btnMore").addEventListener("click", e => { e.stopPropagation(); morePop.classList.toggle("hidden"); });
+  document.querySelectorAll("#morePop .mode-opt").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll("#morePop .mode-opt").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active"); state.mapMode = btn.dataset.mapmode; morePop.classList.add("hidden");
+    tileLayer.innerHTML = ""; tileNodes.clear(); renderNow();
+  }));
+  document.getElementById("chkAllRoutes").addEventListener("change", e => { state.showAllRoutes = e.target.checked; renderNow(); });
+
+  const themeKey = `tripatlas_${CONFIG.id}_theme`;
+  function applyTheme(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    document.getElementById("chkNight").checked = (t === "night");
+    try { localStorage.setItem(themeKey, t); } catch (_) {}
+  }
+  let savedTheme = "day";
+  try { savedTheme = localStorage.getItem(themeKey) || "day"; } catch (_) {}
+  applyTheme(savedTheme);
+  document.getElementById("chkNight").addEventListener("change", e => applyTheme(e.target.checked ? "night" : "day"));
+
+  // Pan / Pinch / Wheel / Blank Tap
+  const activePtrs = new Map();
+  let dragStart = null, movedPx = 0, pinchState = null;
+  function initPinch() {
+    const [a, b] = [...activePtrs.values()];
+    const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+    const [pWx, pWy] = screenToWorld(midX, midY);
+    pinchState = { dist0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z0: state.z, pWx, pWy };
+  }
+  stage.addEventListener("pointerdown", e => {
+    if (e.target.closest(".poi-pin,.poi-lbl,.route-pill,.route-hit")) return;
+    morePop.classList.add("hidden");
+    if (flyRaf) { cancelAnimationFrame(flyRaf); flyRaf = null; }
+    stage.setPointerCapture(e.pointerId);
+    activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePtrs.size === 1) {
+      movedPx = 0; dragStart = { x: e.clientX, y: e.clientY, cx: state.cx, cy: state.cy }; stage.classList.add("dragging");
+    } else if (activePtrs.size === 2) { movedPx = 999; initPinch(); }
+  });
+  stage.addEventListener("pointermove", e => {
+    if (!activePtrs.has(e.pointerId)) return;
+    activePtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePtrs.size === 1 && dragStart) {
+      const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+      movedPx = Math.max(movedPx, Math.hypot(dx, dy));
+      const worldPx = 256 * Math.pow(2, state.z);
+      [state.cx, state.cy] = clampCenter(dragStart.cx - dx / worldPx, dragStart.cy - dy / worldPx);
+      render();
+    } else if (activePtrs.size === 2 && pinchState) {
+      const [a, b] = [...activePtrs.values()];
+      const nd = Math.hypot(a.x - b.x, a.y - b.y);
+      if (nd > 10) {
+        const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+        state.z = clamp(pinchState.z0 + Math.log2(nd / pinchState.dist0), MIN_Z, MAX_Z);
+        const W = stage.clientWidth, H = stage.clientHeight, worldPx = 256 * Math.pow(2, state.z);
+        [state.cx, state.cy] = clampCenter(pinchState.pWx - (midX - W / 2) / worldPx, pinchState.pWy - (midY - H / 2) / worldPx);
+        render();
+      }
+    }
+  });
+  function endPtr(e) {
+    const wasTap = activePtrs.size === 1 && movedPx < 6 && !e.target.closest(".poi-pin,.poi-lbl,.route-pill,.route-hit");
+    activePtrs.delete(e.pointerId);
+    if (activePtrs.size === 1) {
+      const [rem] = [...activePtrs.values()];
+      dragStart = { x: rem.x, y: rem.y, cx: state.cx, cy: state.cy }; pinchState = null;
+    } else if (activePtrs.size === 0) {
+      dragStart = null; pinchState = null; stage.classList.remove("dragging");
+      if (wasTap && EDIT_MODE && state.addPinMode) {
+        const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+        openAddPinModal(lonOf(wx), latOf(wy));
+        return;
+      }
+      if (wasTap && !state.pickMode) {
+        if (isMobile() && state.sheet !== "peek") { setSheet("peek"); return; }
+        if (state.selPoi || state.selRoute || (state.routeA && state.routeB)) clearMapSelection();
+      }
+    }
+  }
+  stage.addEventListener("pointerup", endPtr);
+  stage.addEventListener("pointercancel", endPtr);
+  stage.addEventListener("dblclick", e => {
+    if (e.target.closest(".poi-pin,.poi-lbl,.route-pill")) return;
+    const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+    flyTo(lonOf(wx), latOf(wy), state.z + 1.0, false, false);
+  });
+  stage.addEventListener("wheel", e => {
+    e.preventDefault();
+    if (flyRaf) { cancelAnimationFrame(flyRaf); flyRaf = null; }
+    const [wxB, wyB] = screenToWorld(e.clientX, e.clientY);
+    state.z = clamp(state.z + (e.deltaY < 0 ? 0.42 : -0.42), MIN_Z, MAX_Z);
+    const W = stage.clientWidth, H = stage.clientHeight, worldPx = 256 * Math.pow(2, state.z);
+    [state.cx, state.cy] = clampCenter(wxB - (e.clientX - W / 2) / worldPx, wyB - (e.clientY - H / 2) / worldPx);
+    renderNow();
+  }, { passive: false });
+
+  // Trivia + Notes search
+  if (TRIVIA.length > 0) {
+    document.getElementById("triviaBox").classList.remove("hidden");
+    let triviaIdx = 0;
+    const showTrivia = i => {
+      triviaIdx = i % TRIVIA.length;
+      const [k, v] = TRIVIA[triviaIdx];
+      document.getElementById("triviaText").innerHTML = `<strong>【${esc(k)}】</strong>${esc(v)}`;
+    };
+    showTrivia(0);
+    document.getElementById("drawTriviaBtn").addEventListener("click", () => showTrivia((triviaIdx + 1) % TRIVIA.length));
+  }
+  const noteAccs = [...document.querySelectorAll("details.lp-acc")];
+  if (noteAccs.length > 0) {
+    document.getElementById("notesSearchWrap").classList.remove("hidden");
+    const noteRaw = noteAccs.map(d => d.querySelector(".lp-b").innerHTML);
+    const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    function hlHtml(raw, q) {
+      const tpl = document.createElement("template"); tpl.innerHTML = raw;
+      const re = new RegExp("(" + escRe(q) + ")", "gi");
+      let hits = 0;
+      const w = document.createTreeWalker(tpl.content, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (w.nextNode()) nodes.push(w.currentNode);
+      for (const nd of nodes) {
+        if (!re.test(nd.nodeValue)) continue;
+        re.lastIndex = 0;
+        const frag = document.createDocumentFragment();
+        nd.nodeValue.split(re).forEach((part, idx) => {
+          if (idx % 2 === 1) { const m = document.createElement("mark"); m.className = "hl"; m.textContent = part; frag.appendChild(m); hits++; }
+          else if (part) frag.appendChild(document.createTextNode(part));
+        });
+        nd.parentNode.replaceChild(frag, nd);
+      }
+      return [tpl.innerHTML, hits];
+    }
+    let nt = null;
+    document.getElementById("notesSearch").addEventListener("input", e => {
+      clearTimeout(nt);
+      nt = setTimeout(() => {
+        const q = e.target.value.trim();
+        if (!q) {
+          noteAccs.forEach((d, i) => { d.querySelector(".lp-b").innerHTML = noteRaw[i]; d.classList.remove("hidden"); });
+          document.getElementById("notesStat").textContent = ""; return;
+        }
+        let total = 0;
+        noteAccs.forEach((d, i) => {
+          const [nh, c] = hlHtml(noteRaw[i], q);
+          d.querySelector(".lp-b").innerHTML = nh; total += c;
+          d.classList.toggle("hidden", c === 0); if (c > 0) d.open = true;
+        });
+        document.getElementById("notesStat").textContent = total ? `找到 ${total} 处匹配` : "无匹配结果";
+      }, 150);
+    });
+    document.getElementById("notesOpenAll").addEventListener("click", () => noteAccs.forEach(d => { if (!d.classList.contains("hidden")) d.open = true; }));
+    document.getElementById("notesCloseAll").addEventListener("click", () => noteAccs.forEach(d => { d.open = false; }));
+  }
+
+  // Callouts, Checklist, Sources, Credits
+  document.getElementById("calloutSlot").innerHTML = CALLOUTS.map(c =>
+    `<div class="callout-card ${esc(c.tone || "info")}"><strong>${esc(c.title)}</strong><br/>${esc(c.body)}</div>`
+  ).join("");
+  if (CHECKLIST.length > 0) {
+    document.getElementById("chkHead").classList.remove("hidden");
+    const chkKey = `tripatlas_${CONFIG.id}_chk`;
+    let savedChk = {};
+    try { savedChk = JSON.parse(localStorage.getItem(chkKey) || "{}"); } catch (_) {}
+    document.getElementById("chkList").innerHTML = CHECKLIST.map((txt, i) =>
+      `<label class="chk-item${savedChk[i] ? " done" : ""}"><input type="checkbox" data-ci="${i}"${savedChk[i] ? " checked" : ""}/><span>${esc(txt)}</span></label>`
+    ).join("");
+    document.querySelectorAll("#chkList input").forEach(cb => cb.addEventListener("change", () => {
+      savedChk[cb.dataset.ci] = cb.checked;
+      cb.parentElement.classList.toggle("done", cb.checked);
+      try { localStorage.setItem(chkKey, JSON.stringify(savedChk)); } catch (_) {}
+    }));
+  }
+  if (SOURCES.length > 0) {
+    document.getElementById("srcHead").classList.remove("hidden");
+    document.getElementById("srcList").innerHTML = SOURCES.map(([tag, title, url]) =>
+      `<div class="src-card"><span class="pd-badge" style="margin-right:5px;">${esc(tag)}</span><strong>${esc(title)}</strong><br/><a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></div>`
+    ).join("");
+  }
+  const credits = [
+    `坐标体系与底图：${PROV.attribution || PROV.name}`,
+    "引擎：TripAtlas 单文件离线交互地图（支持 URL 后加 ?edit=1 拖拽校准）",
+    ...(CONFIG.credits || []),
+  ];
+  document.getElementById("creditsList").innerHTML = credits.map(x => `<li>${esc(x)}</li>`).join("");
+
+  function openLightbox(src, cap) {
+    document.getElementById("lbImg").src = src;
+    document.getElementById("lbCap").textContent = cap || "";
+    document.getElementById("lightbox").classList.add("open");
+  }
+  document.getElementById("lbClose").addEventListener("click", () => document.getElementById("lightbox").classList.remove("open"));
+  document.getElementById("lightbox").addEventListener("click", e => { if (e.target.id === "lightbox") document.getElementById("lightbox").classList.remove("open"); });
+
+  // QA & Automation API
+  window.__MAP_API = {
+    getState: () => ({
+      lon: Number(lonOf(state.cx).toFixed(5)), lat: Number(latOf(state.cy).toFixed(5)), z: Number(state.z.toFixed(2)),
+      day: state.day, cat: state.cat, mapMode: state.mapMode, showAllRoutes: state.showAllRoutes,
+      selPoi: state.selPoi, selRoute: state.selRoute, routeA: state.routeA, routeB: state.routeB, sheet: state.sheet,
+      provider: PROV.id, crs: PROV.crs,
+    }),
+    worldToScreenLonLat: (lon, lat) => worldToScreen(wxOf(lon), wyOf(lat)),
+    getTileDrift: () => {
+      let maxDrift = 0, count = 0;
+      for (const rec of tileNodes.values()) {
+        if (rec.failed || rec.el.style.display === "none") continue;
+        const r = rec.el.getBoundingClientRect();
+        const [ex, ey] = worldToScreen(rec.wx0, rec.wy0);
+        maxDrift = Math.max(maxDrift, Math.abs(r.left - ex), Math.abs(r.top - ey));
+        count++;
+      }
+      return { count, maxDrift: Number(maxDrift.toFixed(3)) };
+    },
+    getPinDrift: () => {
+      let maxDrift = 0, visible = 0;
+      for (const p of POIS) {
+        const el = pinEls.get(p.id);
+        if (!el || el.style.display === "none") continue;
+        const r = el.getBoundingClientRect();
+        const [ex, ey] = worldToScreen(wxOf(p.lon), wyOf(p.lat));
+        maxDrift = Math.max(maxDrift, Math.abs(r.left + r.width / 2 - ex), Math.abs(r.top + r.height / 2 - ey));
+        visible++;
+      }
+      return { visible, totalDomPins: pinEls.size, maxDrift: Number(maxDrift.toFixed(3)) };
+    },
+    getTopBarBounds: () => {
+      const w = window.innerWidth;
+      const r1 = document.getElementById("rowWhere"), r2 = document.getElementById("rowWhat");
+      const clipped = [];
+      for (const btn of document.querySelectorAll(".top-bar button")) {
+        const rc = btn.getBoundingClientRect();
+        if (rc.left < -0.5 || rc.right > w + 0.5) clipped.push({ txt: btn.textContent.trim(), left: Math.round(rc.left), right: Math.round(rc.right) });
+      }
+      return {
+        innerW: w,
+        row1Overflow: r1 ? r1.scrollWidth - r1.clientWidth : -1,
+        row2Overflow: r2 ? r2.scrollWidth - r2.clientWidth : -1,
+        clippedBtns: clipped,
+        totalBtns: document.querySelectorAll(".top-bar button").length,
+      };
+    },
+    jump: (k) => doJump(k, true),
+    flyRaw: (lon, lat, z) => flyTo(lon, lat, z, true, false),
+    selectPoi: (id) => selectPoi(id, true),
+    setAB: (a, b) => setABRoute(a, b),
+    clearSel: () => clearMapSelection(),
+    setCat: (c, opts) => setCat(c, opts || { noAutoZoom: false }),
+    setMode: (m) => { const b = document.querySelector(`#morePop .mode-opt[data-mapmode="${m}"]`); if (b) b.click(); },
+    setSheet: (s) => setSheet(s),
+    switchDTab: (t) => switchDTab(t),
+    jumpNote: (sec, q = "") => jumpToNote(sec, q),
+    isEditMode: () => EDIT_MODE,
+    getEditPatch: () => ({ trip_id: CONFIG.id, crs: PROV.crs, updated: editPatch.updated, added: editPatch.added }),
+    simulateDragPoi: (id, lon, lat) => {
+      if (!EDIT_MODE || !poiMap.has(id)) return false;
+      const p = poiMap.get(id);
+      const oldLon = p.lon, oldLat = p.lat, oldApprox = !!p.approx;
+      p.lon = Number(lon.toFixed(6));
+      p.lat = Number(lat.toFixed(6));
+      p.approx = false;
+      recordEditUpdate(p, oldLon, oldLat, oldApprox);
+      renderNow();
+      return true;
+    },
+  };
+
+  window.addEventListener("resize", renderNow);
+  updateSheetHint();
+  renderExplore();
+  renderRoutesList();
+  doJump(defView.id, true);
+})();
+</script>
+</body>
+</html>
