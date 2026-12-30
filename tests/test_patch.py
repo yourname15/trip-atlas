@@ -50,3 +50,28 @@ def test_apply_patch_update_and_add(tmp_path: pathlib.Path):
     assert len(after) == 2
     assert after[0]["lon"] == 100.161234 and after[0]["approx"] is False
     assert after[1]["id"] == "p2"
+
+
+def test_apply_patch_metadata_only(tmp_path: pathlib.Path):
+    trip = {
+        "id": "m-test",
+        "title": "Meta Test",
+        "provider": "osm",
+        "views": [{"id": "c", "label": "C", "lon": 2.34, "lat": 48.86, "z": 13}],
+    }
+    pois = [
+        {"id": "m1", "name": "Before", "short": "B", "cat": "spot", "lon": 2.34, "lat": 48.86, "desc": "old"}
+    ]
+    (tmp_path / "trip.yaml").write_text(yaml.safe_dump(trip), encoding="utf-8", newline="\n")
+    (tmp_path / "pois.yaml").write_text(yaml.safe_dump(pois), encoding="utf-8", newline="\n")
+    patch_fp = tmp_path / "meta.json"
+    patch_fp.write_text(
+        json.dumps({"updated": {"m1": {"name": "After", "cat": "food", "desc": "updated desc"}}}),
+        encoding="utf-8",
+        newline="\n",
+    )
+    res = apply_patch(tmp_path, patch_fp)
+    assert res["updated"] == ["m1"]
+    after = yaml.safe_load((tmp_path / "pois.yaml").read_text(encoding="utf-8"))
+    assert after[0]["name"] == "After" and after[0]["cat"] == "food" and after[0]["desc"] == "updated desc"
+    assert after[0]["lon"] == 2.34

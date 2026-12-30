@@ -11,8 +11,8 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 EXT_DEP_RE = re.compile(r'<(?:script|link)\b[^>]+(?:src|href)="https?://', re.I)
 
 
-def test_offline_build_both_examples(tmp_path: pathlib.Path):
-    for slug in ("dali-lijiang-demo", "kyoto-demo"):
+def test_offline_build_all_examples(tmp_path: pathlib.Path):
+    for slug in ("dali-lijiang-demo", "kyoto-demo", "paris-demo"):
         out_fp = tmp_path / f"{slug}.html"
         info = build_trip(REPO_ROOT / "examples" / slug, out_fp, no_plates=True, check_js=True)
         assert out_fp.exists()

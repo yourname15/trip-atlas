@@ -6,19 +6,19 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 - **在线演示画廊（GitHub Pages）**：https://yourname15.github.io/trip-atlas/
-- **版本**：`v0.2.0`
+- **版本**：`v0.3.0`（详见 [CHANGELOG.md](CHANGELOG.md)）
 
 ---
 
 ## 实测效果预览
 
-| 国内双城样例（高德 GCJ-02 · GPS + 打卡） | 海外样例（Esri World Topo · WGS-84） |
+| 大理 · 丽江（高德 GCJ-02 · 校准五华楼 + 深链） | 京都（Esri World Topo · WGS-84） |
 | :---: | :---: |
 | ![Dali Desktop](docs/assets/dali-desktop.jpg) | ![Kyoto Desktop](docs/assets/kyoto-desktop.jpg) |
 
-| `?edit=1` 可视化拖拽校准模式 | 390px 手机端窄屏体验 |
+| 巴黎（OpenStreetMap · 原生英文 UI `lang: en`） | `?edit=1` 可视化拖拽校准模式 |
 | :---: | :---: |
-| ![Edit Mode](docs/assets/edit-mode.jpg) | ![Mobile 390px](docs/assets/dali-mobile.jpg) |
+| ![Paris Desktop](docs/assets/paris-desktop.jpg) | ![Edit Mode](docs/assets/edit-mode.jpg) |
 
 ---
 
@@ -32,7 +32,8 @@
   - 内置标准 `wgs84_to_gcj02` / `gcj02_to_wgs84` 互转（Python 与前端 JS 误差 `0.0`），支持混用源坐标系自动归一化。
 - **单文件离线优先 + 实时高清叠层**：离线底板内嵌单个 `.html` 文件，没信号也能查地图、看路线、翻笔记；有网时在手机端和桌面端自动叠加高清实时瓦片（最高 z18）。
 - **实时 GPS 定位与打卡追踪**：点击右侧 **`◎`** 自动调用浏览器定位（国内底图自动做 `WGS-84 → GCJ-02` 纠偏），渲染蓝色脉冲定位点并在详情卡显示距目标直线距离；点击 **`标记已打卡`** 即在图钉右上角挂上绿勾并在本机持久化进度。
-- **零依赖可视化校准 (`?edit=1`)**：编出的 HTML 默认完全清爽；只需在 URL 末尾加 `?edit=1`，即可直接在底图上拖拽任意点位微调门牌（拖动中实时显示坐标）或新建点位，导出精简 JSON 补丁并用 `trip-atlas apply-patch` 写回仓库。
+- **全栈中英双语 (`lang: zh|en`) & 分享深链 (`#poi=`)**：在 `trip.yaml` 设 `lang: en` 即可无缝切换全部按钮、标签、弹窗与提示为纯英文；详情卡内置 **`分享链接`** 生成 `#poi=<id>` 直达链接。
+- **零依赖可视化编辑与本地直存 (`serve` + `?edit=1`)**：URL 末尾加 `?edit=1` 不仅可拖拽校准坐标和新建点位，还能通过 **`编辑信息`** 弹窗直接修改名称/分类/简介/贴士；通过 `trip-atlas serve` 启动本地开发服务时更支持一键 **`保存到本地 YAML`**。
 - **数据互通与静态画廊**：支持 UTF-8 CSV 批量导入（自动坐标系转换与 ID 去重），导出标准 WGS-84 **GeoJSON** 与 **GPX 1.1** 轨迹点，以及一键构建 GitHub Pages 演示站点（`trip-atlas site`）。
 - **隐私与版权隔离设计**：个人真实行程放在 `trips/local/`，默认被 `.gitignore` 严格忽略，可安全地把工具仓库公开托管。
 
@@ -59,6 +60,13 @@ trip-atlas build examples/dali-lijiang-demo -o dist/dali-lijiang-demo.html
 # 海外样例（Esri Topo WGS-84，京都原创版）
 trip-atlas validate examples/kyoto-demo
 trip-atlas build examples/kyoto-demo -o dist/kyoto-demo.html
+
+# 海外样例 2（OpenStreetMap WGS-84，巴黎原生英文 UI）
+trip-atlas validate examples/paris-demo
+trip-atlas build examples/paris-demo -o dist/paris-demo.html
+
+# 本地热更新编辑 + 一键保存 YAML
+trip-atlas serve examples/dali-lijiang-demo --port 8080
 
 # 生成多样例静态演示画廊站点
 trip-atlas site examples -o dist/site
@@ -97,6 +105,7 @@ trip-atlas build trips/local/my-trip -o dist/my-trip.html
 
 | 命令 | 作用 |
 | --- | --- |
+| `trip-atlas serve <trip_dir> [--port 8080]` | 启动仅绑定 `127.0.0.1` 的实时预览服务，配合 `?edit=1` 一键保存到本地 YAML |
 | `trip-atlas doctor` | 检查 Python、依赖包与 Node.js 环境状态 |
 | `trip-atlas init <dir> --provider gaode\|esri\|osm` | 生成新行程包骨架 |
 | `trip-atlas validate <trip_dir>` | 校验 `schemas/trip.schema.json`、POI/路线引用、Markdown 深链匹配 |
@@ -122,16 +131,18 @@ trip-atlas/
 │   ├── tiles.py                  # 瓦片缓存、底板拼接、校对网格图
 │   ├── notes.py                  # Markdown → HTML（表格/折叠索引）与深链校验
 │   ├── loader.py                 # 行程读取、坐标归一化与 Schema 校验
-│   ├── patch.py                  # ?edit=1 JSON 补丁合并
+│   ├── patch.py                  # ?edit=1 JSON 补丁合并（坐标 + 元数据）
+│   ├── server.py                 # 仅监听 127.0.0.1 的热更新与一键保存开发服务
 │   ├── interop.py                # CSV 导入与 WGS-84 GeoJSON / GPX 1.1 导出
 │   ├── site.py                   # GitHub Pages 静态演示画廊生成器
 │   ├── geocode.py                # 限速安全 Nominatim 地理编码
 │   ├── builder.py                # 单文件 HTML 编译器与安全检查
 │   ├── cli.py                    # CLI 入口
-│   └── templates/map.html        # 通用前端地图引擎（含 GPS / 打卡 / ?edit=1）
+│   └── templates/map.html        # 通用前端地图引擎（i18n / GPS / 打卡 / 深链 / ?edit=1）
 ├── examples/
-│   ├── dali-lijiang-demo/        # 国内双城脱敏原创样例（GCJ-02）
-│   └── kyoto-demo/               # 海外单城原创样例（WGS-84）
+│   ├── dali-lijiang-demo/        # 国内双城脱敏原创样例（GCJ-02 · 中文）
+│   ├── kyoto-demo/               # 海外单城原创样例（Esri Topo · WGS-84）
+│   └── paris-demo/               # 海外单城原创样例（OSM · WGS-84 · 英文 UI）
 ├── trips/README.md               # 私人行程隔离说明（trips/local/ 在 .gitignore）
 ├── tests/                        # pytest 单元测试与无网构建/互通验证
 └── .github/workflows/            # CI + GitHub Pages 自动部署

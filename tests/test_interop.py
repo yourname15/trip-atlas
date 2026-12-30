@@ -86,9 +86,10 @@ def test_build_site_and_doctor(tmp_path: pathlib.Path):
     res = build_site(REPO_ROOT / "examples", out_dir, no_plates=True)
     idx = out_dir / "index.html"
     assert idx.exists()
-    assert "dali-lijiang-demo" in res["demos"] and "kyoto-demo" in res["demos"]
+    assert "dali-lijiang-demo" in res["demos"] and "kyoto-demo" in res["demos"] and "paris-demo" in res["demos"]
     assert (out_dir / "demos" / "dali-lijiang-demo.html").exists()
     assert (out_dir / "demos" / "kyoto-demo.html").exists()
+    assert (out_dir / "demos" / "paris-demo.html").exists()
     idx_txt = idx.read_text(encoding="utf-8")
     assert "\r" not in idx_txt and "?edit=1" in idx_txt
     assert cli_main(["doctor"]) == 0
