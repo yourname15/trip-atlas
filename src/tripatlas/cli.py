@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import pathlib
+import shutil
 import sys
 from typing import Sequence
 
@@ -11,8 +13,10 @@ import yaml
 from . import __version__
 from .builder import build_trip
 from .geocode import geocode_trip
+from .interop import export_geojson, export_gpx, import_csv
 from .loader import load_trip
 from .patch import apply_patch
+from .site import build_site
 from .tiles import render_cal_grid
 
 
@@ -149,6 +153,56 @@ def _cmd_cal_grid(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_import_csv(args: argparse.Namespace) -> int:
+    res = import_csv(args.trip_dir, args.csv_file, default_crs=args.crs or None, dry_run=bool(args.dry_run))
+    print(
+        f"IMPORT_CSV_OK | file={res['pois_file']} | crs={res['target_crs']} "
+        f"| imported={len(res['imported'])} | skipped={len(res['skipped'])} | dry_run={res['dry_run']}"
+    )
+    return 0
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    trip = load_trip(args.trip_dir)
+    if args.format == "geojson":
+        res = export_geojson(trip, args.output)
+    else:
+        res = export_gpx(trip, args.output)
+    print(
+        f"EXPORT_OK | format={args.format} | {res['output']} "
+        f"| crs={res['crs']} | pois={res['pois']} | routes={res['routes']}"
+    )
+    return 0
+
+
+def _cmd_site(args: argparse.Namespace) -> int:
+    res = build_site(
+        examples_dir=args.examples_dir,
+        out_dir=args.output,
+        no_plates=not bool(args.with_plates),
+        cache_dir=args.cache_dir or None,
+    )
+    print(
+        f"SITE_OK | {res['output']} | demos={res['demos']} | no_plates={res['no_plates']}"
+    )
+    return 0
+
+
+def _cmd_doctor(_args: argparse.Namespace) -> int:
+    checks = {
+        "python": sys.version.split()[0],
+        "trip_atlas": __version__,
+        "Pillow": importlib.util.find_spec("PIL") is not None,
+        "PyYAML": importlib.util.find_spec("yaml") is not None,
+        "jsonschema": importlib.util.find_spec("jsonschema") is not None,
+        "node_js": shutil.which("node") is not None,
+    }
+    for k, v in checks.items():
+        print(f"DOCTOR | {k}={v}")
+    ok = checks["Pillow"] and checks["PyYAML"] and checks["jsonschema"]
+    return 0 if ok else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="trip-atlas", description="Offline-first interactive travel map builder.")
     p.add_argument("--version", action="version", version=f"trip-atlas {__version__}")
@@ -192,6 +246,29 @@ def build_parser() -> argparse.ArgumentParser:
     p_cal.add_argument("-o", "--output", required=True)
     p_cal.add_argument("--cache-dir", default="")
     p_cal.set_defaults(func=_cmd_cal_grid)
+
+    p_csv = sub.add_parser("import-csv", help="Import POIs from a UTF-8 CSV file into pois.yaml.")
+    p_csv.add_argument("trip_dir")
+    p_csv.add_argument("csv_file")
+    p_csv.add_argument("--crs", choices=["WGS-84", "GCJ-02"], default="")
+    p_csv.add_argument("--dry-run", action="store_true")
+    p_csv.set_defaults(func=_cmd_import_csv)
+
+    p_exp = sub.add_parser("export", help="Export trip POIs and routes to WGS-84 GeoJSON or GPX 1.1.")
+    p_exp.add_argument("trip_dir")
+    p_exp.add_argument("--format", choices=["geojson", "gpx"], required=True)
+    p_exp.add_argument("-o", "--output", required=True)
+    p_exp.set_defaults(func=_cmd_export)
+
+    p_site = sub.add_parser("site", help="Build a static landing gallery site (GitHub Pages ready).")
+    p_site.add_argument("examples_dir")
+    p_site.add_argument("-o", "--output", default="_site")
+    p_site.add_argument("--with-plates", action="store_true", help="Bake offline tile plates into gallery demos.")
+    p_site.add_argument("--cache-dir", default="")
+    p_site.set_defaults(func=_cmd_site)
+
+    p_doc = sub.add_parser("doctor", help="Check local runtime environment and dependencies.")
+    p_doc.set_defaults(func=_cmd_doctor)
 
     return p
 

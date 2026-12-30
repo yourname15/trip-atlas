@@ -75,8 +75,28 @@
   #plateLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; isolation: isolate; }
   #tileLayer  { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; isolation: isolate; }
   #routeSvg   { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 4; pointer-events: none; }
+  #gpsLayer   { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
   #pinLayer   { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
   #labelLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 8; }
+
+  /* Live GPS pulsing dot & accuracy halo */
+  .gps-ring {
+    position: absolute; left: 0; top: 0; border-radius: 50%;
+    background: rgba(37, 99, 235, 0.14); border: 1.5px solid rgba(37, 99, 235, 0.38);
+    transform-origin: 50% 50%; pointer-events: none; will-change: transform;
+  }
+  .gps-dot {
+    position: absolute; left: 0; top: 0; width: 14px; height: 14px; border-radius: 50%;
+    background: #2563EB; border: 2.5px solid #FFFFFF;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.28), 0 2px 6px rgba(15,23,42,0.36);
+    transform-origin: 50% 50%; pointer-events: none; will-change: transform;
+    animation: gpsPulse 2.1s ease-out infinite;
+  }
+  @keyframes gpsPulse {
+    0% { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45), 0 2px 6px rgba(15,23,42,0.36); }
+    70% { box-shadow: 0 0 0 11px rgba(37, 99, 235, 0.0), 0 2px 6px rgba(15,23,42,0.36); }
+    100% { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.0), 0 2px 6px rgba(15,23,42,0.36); }
+  }
 
   #plateLayer img, #tileLayer img {
     position: absolute; left: 0; top: 0; width: 256px; height: 256px;
@@ -131,6 +151,14 @@
     box-shadow: 0 2px 7px rgba(15, 23, 42, 0.34);
   }
   .poi-pin.top-pick { border-color: #FDE047; box-shadow: 0 0 0 1.5px rgba(180,83,9,0.55), 0 2px 7px rgba(15,23,42,0.34); }
+  .poi-pin.visited::before {
+    content: "✓"; position: absolute; right: -4px; top: -4px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: #15803D; color: #FFFFFF; border: 1.2px solid #FFFFFF;
+    font-size: 7px; font-weight: 900; line-height: 9px;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
   .poi-pin.edited { outline: 2px dashed #0D9488; outline-offset: 2px; }
   .poi-pin.sel { z-index: 22; box-shadow: 0 0 0 4px rgba(242, 210, 139, 0.92), 0 4px 12px rgba(16,38,58,0.38); }
   .poi-pin.ep-a { z-index: 24; width: 24px; height: 24px; font-size: 11px; background: #0F766E !important; box-shadow: 0 0 0 4px rgba(20,184,166,0.38), 0 4px 12px rgba(15,23,42,0.36); }
@@ -286,6 +314,7 @@
   }
   .ctrl-btn:last-child { border-bottom: none; }
   .ctrl-btn:hover { background: rgba(29, 67, 99, 0.08); }
+  .ctrl-btn.gps-on { color: #2563EB; }
   .ctrl-more { width: 38px; height: 34px; font-size: 11.5px; font-weight: 800; }
 
   .popover {
@@ -634,6 +663,7 @@
   <div id="plateLayer"></div>
   <div id="tileLayer"></div>
   <svg id="routeSvg"></svg>
+  <div id="gpsLayer"></div>
   <div id="pinLayer"></div>
   <div id="labelLayer"></div>
 </div>
@@ -660,6 +690,7 @@
     <button class="ctrl-btn" id="btnZoomIn" title="放大">+</button>
     <button class="ctrl-btn" id="btnZoomOut" title="缩小">−</button>
     <button class="ctrl-btn" id="btnReset" title="复位视角">⌖</button>
+    <button class="ctrl-btn" id="btnLocate" title="定位当前位置">◎</button>
   </div>
   <div class="ctrl-card">
     <button class="ctrl-btn ctrl-more" id="btnMore" title="更多设置">更多</button>
@@ -914,6 +945,38 @@ const CHECKLIST = __CHECKLIST_JSON__;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
+  // Canonical WGS-84 -> GCJ-02 (matches src/tripatlas/geo.py eviltransform)
+  function outOfChina(lon, lat) {
+    return !(lon >= 72.004 && lon <= 137.8347 && lat >= 0.8293 && lat <= 55.8271);
+  }
+  function _transformLat(x, y) {
+    let ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+    ret += (20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0 / 3.0;
+    ret += (20.0 * Math.sin(y * Math.PI) + 40.0 * Math.sin(y / 3.0 * Math.PI)) * 2.0 / 3.0;
+    ret += (160.0 * Math.sin(y / 12.0 * Math.PI) + 320.0 * Math.sin(y * Math.PI / 30.0)) * 2.0 / 3.0;
+    return ret;
+  }
+  function _transformLon(x, y) {
+    let ret = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+    ret += (20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0 / 3.0;
+    ret += (20.0 * Math.sin(x * Math.PI) + 40.0 * Math.sin(x / 3.0 * Math.PI)) * 2.0 / 3.0;
+    ret += (150.0 * Math.sin(x / 12.0 * Math.PI) + 300.0 * Math.sin(x / 30.0 * Math.PI)) * 2.0 / 3.0;
+    return ret;
+  }
+  function wgs84ToGcj02(lon, lat) {
+    if (outOfChina(lon, lat)) return [lon, lat];
+    const a = 6378245.0, ee = 0.00669342162296594323;
+    let dlat = _transformLat(lon - 105.0, lat - 35.0);
+    let dlon = _transformLon(lon - 105.0, lat - 35.0);
+    const radLat = lat * Math.PI / 180.0;
+    let magic = Math.sin(radLat);
+    magic = 1.0 - ee * magic * magic;
+    const sqrtMagic = Math.sqrt(magic);
+    dlat = (dlat * 180.0) / ((a * (1.0 - ee)) / (magic * sqrtMagic) * Math.PI);
+    dlon = (dlon * 180.0) / (a / sqrtMagic * Math.cos(radLat) * Math.PI);
+    return [lon + dlon, lat + dlat];
+  }
+
   function haversineKm(a, b) {
     const R = 6371;
     const dLat = (b.lat - a.lat) * Math.PI / 180;
@@ -926,6 +989,15 @@ const CHECKLIST = __CHECKLIST_JSON__;
   const defView = VIEWS.get(CONFIG.default_view) || CONFIG.views[0];
   const poiMap = new Map(POIS.map(p => [p.id, p]));
   const EDIT_MODE = new URLSearchParams(location.search).get("edit") === "1" || location.hash === "#edit";
+  const visitedKey = `tripatlas_${CONFIG.id}_visited`;
+  const visitedSet = new Set();
+  try {
+    const rawV = JSON.parse(localStorage.getItem(visitedKey) || "[]");
+    if (Array.isArray(rawV)) rawV.forEach(x => { if (poiMap.has(x)) visitedSet.add(x); });
+  } catch (_) {}
+  function saveVisited() {
+    try { localStorage.setItem(visitedKey, JSON.stringify([...visitedSet])); } catch (_) {}
+  }
 
   const state = {
     cx: wxOf(defView.lon),
@@ -946,6 +1018,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
     sheet: "peek",
     panelClosed: false,
     lastJump: defView.id,
+    gps: null, // { lon, lat, acc }
   };
 
   // Edit patch state (?edit=1)
@@ -957,6 +1030,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
   const plateLayer = document.getElementById("plateLayer");
   const tileLayer = document.getElementById("tileLayer");
   const routeSvg = document.getElementById("routeSvg");
+  const gpsLayer = document.getElementById("gpsLayer");
   const pinLayer = document.getElementById("pinLayer");
   const labelLayer = document.getElementById("labelLayer");
   const sidePanel = document.getElementById("sidePanel");
@@ -1008,7 +1082,8 @@ const CHECKLIST = __CHECKLIST_JSON__;
   }
   function updatePanelSubtitle() {
     const base = CONFIG.subtitle || `${PROV.name} · ${POIS.length} 点位`;
-    document.getElementById("panelSub").textContent = base;
+    const vCount = visitedSet.size;
+    document.getElementById("panelSub").textContent = vCount > 0 ? `${base} · 已打卡 ${vCount}/${POIS.length}` : base;
   }
   updatePanelSubtitle();
   document.getElementById("poiSearch").placeholder = CONFIG.search_placeholder || "搜地点、美食、特产...";
@@ -1158,7 +1233,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
       ? (PROV.sat_label_url ? ["sat", "lbl"] : ["sat"])
       : ["vec"];
 
-    if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) <= 64) {
+    if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) <= 120) {
       for (let tx = tx0; tx <= tx1; tx++) {
         for (let ty = ty0; ty <= ty1; ty++) {
           for (const ly of layers) {
@@ -1258,6 +1333,8 @@ const CHECKLIST = __CHECKLIST_JSON__;
       p.lon = Number(lonOf(wx).toFixed(6));
       p.lat = Number(latOf(wy).toFixed(6));
       p.approx = false;
+      const stEl = document.getElementById("editStatus");
+      if (stEl) stEl.textContent = `拖动中 ${p.short}: ${p.lon.toFixed(5)}, ${p.lat.toFixed(5)}`;
       renderNow();
     });
     el.addEventListener("pointerup", e => {
@@ -1268,6 +1345,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
           recordEditUpdate(p, d.lon0, d.lat0, d.approx0);
           return;
         }
+        updateEditBar();
       }
     });
     el.addEventListener("click", e => {
@@ -1567,6 +1645,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
       el.classList.toggle("sel", isSel && !isA && !isB);
       el.classList.toggle("ep-a", isA);
       el.classList.toggle("ep-b", isB);
+      el.classList.toggle("visited", visitedSet.has(p.id));
       el.style.background = isA ? "#0F766E" : (isB ? "#B83B2A" : vis.color);
       el.textContent = isA ? "起" : (isB ? "终" : vis.glyph);
       el.style.transform = `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) translate(-50%, -50%) scale(${sc})`;
@@ -1666,11 +1745,25 @@ const CHECKLIST = __CHECKLIST_JSON__;
     document.getElementById("scaleTxt").textContent = target >= 1000 ? (target / 1000) + " km" : target + " m";
   }
 
+  function renderGps() {
+    if (!state.gps) { gpsLayer.innerHTML = ""; return; }
+    const [sx, sy] = worldToScreen(wxOf(state.gps.lon), wyOf(state.gps.lat));
+    const W = stage.clientWidth, H = stage.clientHeight;
+    if (sx < -120 || sx > W + 120 || sy < -120 || sy > H + 120) { gpsLayer.innerHTML = ""; return; }
+    const latRad = state.gps.lat * Math.PI / 180;
+    const mPerPx = 156543.03392 * Math.cos(latRad) / Math.pow(2, state.z);
+    const ringPx = clamp((state.gps.acc || 25) / mPerPx * 2, 26, 160);
+    gpsLayer.innerHTML =
+      `<div class="gps-ring" style="width:${ringPx.toFixed(1)}px;height:${ringPx.toFixed(1)}px;transform:translate3d(${sx.toFixed(2)}px,${sy.toFixed(2)}px,0) translate(-50%,-50%);"></div>` +
+      `<div class="gps-dot" style="transform:translate3d(${sx.toFixed(2)}px,${sy.toFixed(2)}px,0) translate(-50%,-50%);"></div>`;
+  }
+
   let rafPending = false;
   function renderNow() {
     renderPlates();
     renderTiles();
     const pills = renderRoutes();
+    renderGps();
     renderPinsAndLabels(pills);
     renderScale();
   }
@@ -1888,15 +1981,24 @@ const CHECKLIST = __CHECKLIST_JSON__;
       const med = p.img && MEDIA[p.img] ? MEDIA[p.img] : null;
       const bCls = p.cat === "avoid" ? " avoid" : (p.cat === "hotel" ? " hotel" : "");
       const nav = navPoiUrl(p);
+      const isVis = visitedSet.has(p.id);
+      const gpsDistHtml = state.gps
+        ? (() => {
+            const km = haversineKm(state.gps, p);
+            const lbl = km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+            return `<div class="pd-hotel" style="color:var(--teal);">📍 距当前位置约 ${lbl}</div>`;
+          })()
+        : "";
       slot.innerHTML = `
         <article class="poi-detail" data-detail-id="${esc(p.id)}">
           ${med ? `<div class="pd-img-wrap"><img class="pd-img" src="${med.src}" alt="${esc(med.cap)}" data-cap="${esc(med.cap)}"/><button class="pd-close" id="pdClose" aria-label="关闭详情">✕</button></div>` : ""}
           <div class="pd-body">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
-              <span class="pd-badge${bCls}">${esc(p.badge || p.cat)}</span>
+              <span class="pd-badge${bCls}">${esc(p.badge || p.cat)}${isVis ? " · ✓ 已打卡" : ""}</span>
               ${!med ? `<button class="hdr-close" id="pdClose" aria-label="关闭详情">✕</button>` : ""}
             </div>
             <div class="pd-title">${esc(p.name)}</div>
+            ${gpsDistHtml}
             ${p.fromHotel ? `<div class="pd-hotel">交通：${esc(p.fromHotel)}</div>` : ""}
             ${p.desc ? `<p class="pd-desc">${esc(p.desc)}</p>` : ""}
             ${p.tips ? `<div class="pd-tip">${esc(p.tips)}</div>` : ""}
@@ -1904,6 +2006,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
               <a class="pd-btn primary" href="${nav.url}" target="_blank" rel="noopener">${esc(nav.label)}</a>
               ${nav.altUrl ? `<a class="pd-btn" href="${nav.altUrl}" target="_blank" rel="noopener">${esc(nav.altLabel)}</a>` : ""}
               <button class="pd-btn warn" id="btnRouteFromHere">查两点路线</button>
+              <button class="pd-btn${isVis ? " teal" : ""}" id="btnToggleVisited">${isVis ? "✓ 已打卡" : "标记已打卡"}</button>
               <button class="pd-btn" id="btnCopyCoord">复制坐标</button>
               ${p.note_section && CONFIG.has_notes_tab ? `<button class="pd-btn teal" id="btnJumpNote">查看攻略笔记</button>` : ""}
             </div>
@@ -1912,6 +2015,15 @@ const CHECKLIST = __CHECKLIST_JSON__;
         </article>`;
       document.getElementById("pdClose").addEventListener("click", () => clearMapSelection());
       document.getElementById("btnRouteFromHere").addEventListener("click", () => enterPickMode(p.id));
+      document.getElementById("btnToggleVisited").addEventListener("click", () => {
+        if (visitedSet.has(p.id)) visitedSet.delete(p.id);
+        else visitedSet.add(p.id);
+        saveVisited();
+        updatePanelSubtitle();
+        renderExplore();
+        renderNow();
+        showToast(visitedSet.has(p.id) ? `已打卡：${p.short}` : `已取消打卡：${p.short}`);
+      });
       document.getElementById("btnCopyCoord").addEventListener("click", () => {
         const txt = `${p.lon},${p.lat}`;
         if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => showToast(`已复制坐标：${txt}`)).catch(() => showToast(`坐标：${txt}`));
@@ -1988,10 +2100,11 @@ const CHECKLIST = __CHECKLIST_JSON__;
     document.getElementById("poiCount").textContent = `${list.length} 处`;
     document.getElementById("poiList").innerHTML = list.map(p => {
       const vis = getPoiVisual(p);
+      const isVis = visitedSet.has(p.id);
       return `<div class="poi-row${state.selPoi === p.id ? " active" : ""}" data-pid="${esc(p.id)}">
         <span class="pr-dot" style="background:${vis.color}">${esc(vis.glyph)}</span>
         <div class="pr-info">
-          <div class="pr-name">${esc(p.name)}</div>
+          <div class="pr-name">${isVis ? '<span style="color:#15803D;margin-right:4px;">✓</span>' : ""}${esc(p.name)}</div>
           <div class="pr-meta">${esc(p.badge || p.cat)}${p.fromHotel ? " · " + esc(p.fromHotel) : ""}</div>
         </div>
       </div>`;
@@ -2179,6 +2292,27 @@ const CHECKLIST = __CHECKLIST_JSON__;
     flyTo(lonOf(wx), latOf(wy), state.z - 0.85, false, false);
   });
   document.getElementById("btnReset").addEventListener("click", () => doJump(state.lastJump));
+  document.getElementById("btnLocate").addEventListener("click", () => {
+    if (!navigator.geolocation) { showToast("当前浏览器不支持地理定位"); return; }
+    showToast("正在获取当前 GPS 位置…");
+    navigator.geolocation.getCurrentPosition(pos => {
+      let lon = pos.coords.longitude, lat = pos.coords.latitude;
+      if (PROV.crs === "GCJ-02") [lon, lat] = wgs84ToGcj02(lon, lat);
+      state.gps = { lon, lat, acc: pos.coords.accuracy || 25 };
+      document.getElementById("btnLocate").classList.add("gps-on");
+      const inBounds = lon >= BOUNDS[0] && lon <= BOUNDS[2] && lat >= BOUNDS[1] && lat <= BOUNDS[3];
+      renderExplore();
+      if (inBounds) {
+        flyTo(lon, lat, Math.max(state.z, 14.8), false, true);
+        showToast(`已定位（误差约 ${Math.round(state.gps.acc)}m）`);
+      } else {
+        renderNow();
+        showToast("当前位置在本地图范围之外，已记录距离参考");
+      }
+    }, err => {
+      showToast(`定位失败：${err.message || "请检查位置权限"}`);
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
+  });
 
   const morePop = document.getElementById("morePop");
   document.getElementById("btnMore").addEventListener("click", e => { e.stopPropagation(); morePop.classList.toggle("hidden"); });
@@ -2433,6 +2567,25 @@ const CHECKLIST = __CHECKLIST_JSON__;
     jumpNote: (sec, q = "") => jumpToNote(sec, q),
     isEditMode: () => EDIT_MODE,
     getEditPatch: () => ({ trip_id: CONFIG.id, crs: PROV.crs, updated: editPatch.updated, added: editPatch.added }),
+    wgs84ToGcj02: (lon, lat) => wgs84ToGcj02(lon, lat),
+    setMockGps: (lon, lat, acc = 25) => {
+      state.gps = { lon: Number(lon), lat: Number(lat), acc: Number(acc) };
+      document.getElementById("btnLocate").classList.add("gps-on");
+      renderExplore();
+      renderNow();
+      return state.gps;
+    },
+    toggleVisited: (id) => {
+      if (!poiMap.has(id)) return false;
+      if (visitedSet.has(id)) visitedSet.delete(id);
+      else visitedSet.add(id);
+      saveVisited();
+      updatePanelSubtitle();
+      renderExplore();
+      renderNow();
+      return visitedSet.has(id);
+    },
+    getVisited: () => [...visitedSet],
     simulateDragPoi: (id, lon, lat) => {
       if (!EDIT_MODE || !poiMap.has(id)) return false;
       const p = poiMap.get(id);

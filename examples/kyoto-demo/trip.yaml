@@ -35,7 +35,7 @@ plates:
     max_dim: 1500
     quality: 82
   - id: central
-    bbox: [135.695, 34.960, 135.835, 35.055]
+    bbox: [135.695, 34.950, 135.835, 35.055]
     z: 14
     min_z: 12.4
     max_dim: 1920
