@@ -1,0 +1,177 @@
+id: kyoto-demo
+title: 京都周末示例地图（WGS-84）
+subtitle: TripAtlas 海外样例 · Esri Topo (WGS-84)
+provider: esri
+input_crs: WGS-84
+default_view: central
+notes_tab_label: 风物·攻略
+search_placeholder: 搜京都寺庙、美食、手工艺...
+notes_search_placeholder: 搜京都笔记关键词...
+cities:
+  - id: kyoto
+    name: 京都
+    home_poi: ky_station_stay
+views:
+  - id: central
+    label: 市区
+    lon: 135.7680
+    lat: 35.0000
+    z: 13.3
+  - id: arashiyama
+    label: 岚山
+    lon: 135.6750
+    lat: 35.0150
+    z: 14.5
+  - id: all
+    label: 全览
+    lon: 135.7350
+    lat: 35.0050
+    z: 11.7
+plates:
+  - id: overview
+    bbox: [135.60, 34.92, 135.86, 35.09]
+    z: 12
+    min_z: 0.0
+    max_dim: 1500
+    quality: 82
+  - id: central
+    bbox: [135.695, 34.960, 135.835, 35.055]
+    z: 14
+    min_z: 12.4
+    max_dim: 1920
+    quality: 84
+  - id: arashiyama
+    bbox: [135.650, 34.998, 135.705, 35.032]
+    z: 15
+    min_z: 13.5
+    max_dim: 1400
+    quality: 82
+routes:
+  - id: r_ky_kiyomizu
+    pts: [ky_station_stay, ky_kiyomizu]
+    mode: shuttle
+    label: 巴士约 20 分钟
+    dist: 3.1km
+    city: kyoto
+    days: [1]
+    tip: 京都站乘市巴士 206 / 100 路，或打车直达五条坂。
+    bend: -0.14
+  - id: r_ky_gion_nishiki
+    pts: [ky_gion, ky_nishiki]
+    mode: walk
+    label: 步行约 15 分钟
+    dist: 1.1km
+    city: kyoto
+    days: [1]
+    tip: 经四条大桥横跨鸭川即可到达。
+    bend: 0.1
+  - id: r_ky_fushimi
+    pts: [ky_station_stay, ky_fushimi]
+    mode: transit
+    label: JR 奈良线约 6 分钟
+    dist: 2.8km
+    city: kyoto
+    days: [2]
+    tip: 在稻荷站下车即到千本鸟居正门前。
+    bend: 0.12
+  - id: r_ky_arashiyama
+    pts: [ky_station_stay, ky_bamboo]
+    mode: transit
+    label: JR 嵯峨野线约 18 分钟
+    dist: 8.6km
+    city: kyoto
+    days: [2]
+    tip: 建议 08:30 前到达，避开竹林日间高峰。
+    bend: -0.15
+    dash: true
+  - id: r_ky_kinkakuji
+    pts: [ky_bamboo, ky_kinkakuji]
+    mode: taxi
+    label: 打车约 20 分钟
+    dist: 6.2km
+    city: kyoto
+    days: [2]
+    tip: 岚山直打车往西北可省去一次巴士换乘。
+    bend: 0.1
+days:
+  - id: 1
+    label: D1 东山与祇园
+    view: central
+    title: 第 1 天 · 东山古街与鸭川夜色
+    sub: 清水寺 → 三年坂 → 祇园 → 锦市场
+    items:
+      - time: "08:30"
+        title: 清水寺
+        sub: 俯瞰京都盆地的悬空木构舞台
+        poi: ky_kiyomizu
+      - time: "11:00"
+        title: 三年坂手工艺街
+        sub: 清水烧瓷器与和果子漫步
+        poi: ky_sannenzaka
+      - time: "14:00"
+        title: 祇园花见小路
+        sub: 传统町屋建筑群与茶屋风貌
+        poi: ky_gion
+      - time: "16:30"
+        title: 锦市场
+        sub: 有顶棚的百年老牌美食街
+        poi: ky_nishiki
+  - id: 2
+    label: D2 伏见与岚山
+    view: all
+    title: 第 2 天 · 伏见稻荷、岚山与金阁寺
+    sub: 善用 JR 线高效串联城南、城西与西北
+    items:
+      - time: "07:30"
+        title: 伏见稻荷大社
+        sub: 清晨静谧的朱红千本鸟居
+        poi: ky_fushimi
+      - time: "10:00"
+        title: 岚山竹林小径
+        sub: 顺坡漫步后衔接渡月桥河畔
+        poi: ky_bamboo
+      - time: "12:00"
+        title: 岚山汤豆腐与荞麦面
+        sub: 渡月桥北侧平缓街区午休
+        poi: ky_arashiyama_food
+      - time: "14:30"
+        title: 金阁寺
+        sub: 午后西斜光线照射金箔倒影最佳
+        poi: ky_kinkakuji
+notes:
+  - id: kyoto_guide
+    title: 京都交通与分区笔记
+    meta: 原创 WGS-84 样例
+    note: 坐标原生采用 WGS-84 并叠加 Esri Topo 底图，自动生成 Google Maps 与 Apple Maps 深链。
+    file: notes/01-kyoto.md
+trivia:
+  - title: 町屋“鳗鱼寝”
+    body: 京都传统町屋门面窄、进深长，内藏小庭院采光通风，兼具防暑与当年减税的营建智慧。
+  - title: 棋盘街区格局
+    body: 京都市中心仿唐长安格局规划，东西向与南北向道路正交，步行辨向非常直观。
+compare_tables:
+  - title: 主要片区速览
+    headers: [片区, 推荐时段, 交通]
+    rows:
+      - [东山/清水寺, 清晨早场, 巴士 / 步行]
+      - [岚山, 上午, JR 嵯峨野线]
+      - [伏见稻荷, 清晨或傍晚, JR 奈良线]
+callouts:
+  - title: 多坐标系演示说明
+    tone: info
+    body: 本样例将 provider 切换为 esri（WGS-84，免 API Key），无需改任何前端代码即可自动切换为 Google Maps 与 Apple Maps 导航深链。
+checklist:
+  - 提前备好 ICOCA / Suica 等交通卡乘坐 JR 与巴士
+  - 清水寺与伏见稻荷尽量早到错开高峰
+  - 出发前在手机本地存好单文件离线 HTML 地图
+  - 在 URL 末尾加上 ?edit=1 可实测拖拽校准与补丁导出
+  - 提前核对当季寺院夜间特别参拜时段
+sources:
+  - tag: 官方
+    title: 京都官方旅游指南
+    url: https://kyoto.travel/en/
+  - tag: 交通
+    title: JR 西日本英文官网
+    url: https://www.westjr.co.jp/global/en/
+credits:
+  - "海外样例笔记与行程为 TripAtlas 原创 MIT 示例内容。"

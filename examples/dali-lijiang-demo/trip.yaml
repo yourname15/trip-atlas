@@ -1,0 +1,251 @@
+id: dali-lijiang-demo
+title: 大理 · 丽江示例交互地图
+subtitle: TripAtlas 公开脱敏样例 · 高德 GCJ-02 双城离线演示
+provider: gaode
+input_crs: GCJ-02
+default_view: dali_town
+notes_tab_label: 风物·笔记
+search_placeholder: 搜示例地标、小吃、手工艺...
+notes_search_placeholder: 搜大理/丽江笔记关键词...
+cities:
+  - id: dali
+    name: 大理
+    home_poi: dl_south_gate_stay
+  - id: lijiang
+    name: 丽江
+    home_poi: lj_waterwheel_stay
+views:
+  - id: dali_town
+    label: 大理
+    lon: 100.1605
+    lat: 25.6945
+    z: 14.2
+  - id: erhai
+    label: 洱海
+    lon: 100.1620
+    lat: 25.7750
+    z: 11.4
+  - id: lijiang_town
+    label: 丽江
+    lon: 100.2335
+    lat: 26.8725
+    z: 14.2
+  - id: all
+    label: 全览
+    lon: 100.2000
+    lat: 26.3200
+    z: 9.2
+plates:
+  - id: overview
+    bbox: [99.88, 25.48, 100.58, 27.15]
+    z: 9
+    min_z: 0.0
+    max_dim: 1100
+    quality: 78
+  - id: dali_erhai
+    bbox: [100.06, 25.56, 100.28, 25.92]
+    z: 12
+    min_z: 10.0
+    max_dim: 1600
+    quality: 82
+  - id: dali_town
+    bbox: [100.105, 25.660, 100.210, 25.730]
+    z: 14
+    min_z: 12.2
+    max_dim: 1920
+    quality: 84
+  - id: dali_core
+    bbox: [100.145, 25.682, 100.175, 25.706]
+    z: 15
+    min_z: 13.8
+    max_dim: 1800
+    quality: 84
+  - id: xizhou_town
+    bbox: [100.118, 25.840, 100.146, 25.865]
+    z: 15
+    min_z: 13.0
+    max_dim: 1300
+    quality: 82
+  - id: lijiang_town
+    bbox: [100.195, 26.845, 100.270, 26.915]
+    z: 14
+    min_z: 12.2
+    max_dim: 1800
+    quality: 83
+routes:
+  - id: r_dl_gate_wuhua
+    pts: [dl_south_gate_stay, dl_wuhualou]
+    mode: walk
+    label: 步行约 10 分钟
+    dist: 0.7km
+    city: dali
+    days: [1]
+    tip: 沿复兴路平路向北直行即可到达古城中心。
+    bend: 0.1
+  - id: r_dl_gate_pagoda
+    pts: [dl_south_gate_stay, dl_three_pagodas]
+    mode: taxi
+    label: 打车约 10 分钟
+    dist: 3.1km
+    city: dali
+    days: [1]
+    tip: 也可乘坐古城北向公交接驳。
+    bend: -0.14
+  - id: r_dl_gate_caicun
+    pts: [dl_south_gate_stay, dl_caicun]
+    mode: taxi
+    label: 打车约 15 分钟
+    dist: 5.0km
+    city: dali
+    days: [1]
+    tip: 到达码头后转入生态廊道慢行或骑行。
+    bend: 0.16
+  - id: r_dl_xizhou
+    pts: [dl_south_gate_stay, dl_xizhou_corner]
+    mode: taxi
+    label: 打车/专线 35 分钟
+    dist: 19km
+    city: dali
+    days: [2]
+    tip: 喜洲适合安排上午半日，顺道体验田园风光与破酥粑粑。
+    bend: -0.12
+    dash: true
+  - id: r_dl_lj_rail
+    pts: [dl_station, lj_station]
+    mode: transit
+    label: 动车 1.5–2 小时
+    dist: 160km
+    city: both
+    days: [2]
+    tip: 大理站至丽江站动车班次密集，建议提前购票。
+    bend: 0.18
+    dash: true
+  - id: r_lj_mufu
+    pts: [lj_waterwheel_stay, lj_mufu]
+    mode: walk
+    label: 步行约 18 分钟
+    dist: 1.2km
+    city: lijiang
+    days: [3]
+    tip: 穿行大研石板街区，途经四方街。
+    bend: 0.12
+  - id: r_lj_shuhe
+    pts: [lj_waterwheel_stay, lj_shuhe]
+    mode: taxi
+    label: 打车约 15 分钟
+    dist: 6.2km
+    city: lijiang
+    days: [3]
+    tip: 束河相比大研更清静，适合午后散步喝茶。
+    bend: -0.14
+days:
+  - id: 1
+    label: D1 大理古城
+    view: dali_town
+    title: 第 1 天 · 大理古城与苍山脚下
+    sub: 示例行程：古城漫步 → 崇圣寺三塔 → 洱海日落
+    items:
+      - time: "09:30"
+        title: 南门片区出发
+        sub: 沿复兴路北行感受古城早间氛围
+        poi: dl_south_gate_stay
+      - time: "10:10"
+        title: 五华楼登楼观景
+        sub: 古城制高点远望苍山云带
+        poi: dl_wuhualou
+      - time: "13:30"
+        title: 崇圣寺三塔
+        sub: 标志性古塔与苍山倒影机位
+        poi: dl_three_pagodas
+      - time: "16:30"
+        title: 洱海才村码头
+        sub: 沿生态廊道吹风看晚霞
+        poi: dl_caicun
+  - id: 2
+    label: D2 喜洲与赴丽江
+    view: all
+    title: 第 2 天 · 喜洲稻田与动车跨城
+    sub: 示例行程：喜洲古镇 → 大理站 → 丽江站
+    items:
+      - time: "09:00"
+        title: 喜洲转角楼
+        sub: 趁晨光柔和拍白族古建街景
+        poi: dl_xizhou_corner
+      - time: "10:30"
+        title: 喜洲破酥粑粑
+        sub: 甜咸两种现烤口味各试一份
+        poi: dl_xizhou_baba
+      - time: "14:00"
+        title: 大理站乘动车
+        sub: 约 2 小时抵达丽江站
+        poi: dl_station
+  - id: 3
+    label: D3 丽江古城
+    view: lijiang_town
+    title: 第 3 天 · 大研古镇与木府人文
+    sub: 示例行程：黑龙潭 → 木府 → 忠义市场 → 束河
+    items:
+      - time: "08:30"
+        title: 黑龙潭公园
+        sub: 清晨无风时适合拍雪山倒影
+        poi: lj_heilongtan
+      - time: "10:30"
+        title: 丽江木府
+        sub: 了解纳西土司建筑格局
+        poi: lj_mufu
+      - time: "12:30"
+        title: 忠义市场小吃
+        sub: 鸡豆凉粉、纳西粑粑平价体验
+        poi: lj_zhongyi_market
+      - time: "15:30"
+        title: 束河古镇漫步
+        sub: 傍晚回大研看灯火
+        poi: lj_shuhe
+notes:
+  - id: dali_notes
+    title: 大理片区风物与实用笔记
+    meta: 原创脱敏示范
+    note: 本样例所有文字均为原创编写，不含第三方书籍版权内容或私人地址。
+    file: notes/01-dali.md
+  - id: lijiang_notes
+    title: 丽江片区风物与实用笔记
+    meta: 原创脱敏示范
+    note: 可把此处替换为你自己的 Trip Notes 或 Markdown 攻略。
+    file: notes/02-lijiang.md
+trivia:
+  - title: 三坊一照壁
+    body: 白族民居常以坐西朝东的正房配合白色照壁，既借东向晨光又挡苍山劲风。
+  - title: 大理三月街
+    body: 除每年农历三月十五的盛大赶街外，日常小集多逢农历初二、初九、十六、廿三开市。
+  - title: 大研三眼井
+    body: 纳西古镇传统引水智慧：上池饮用、中池洗菜、下池洗衣，三级清流各司其职。
+compare_tables:
+  - title: 双城速览对比
+    headers: [维度, 大理古城, 丽江大研]
+    rows:
+      - [海拔, 约 2000 m, 约 2400 m]
+      - [主要人文, 白族扎染 / 苍洱田园, 纳西东巴文化 / 木府]
+      - [路面特征, 棋盘式石板缓坡, 沿水系蜿蜒石板路]
+callouts:
+  - title: 公开样例说明
+    tone: info
+    body: 本目录是 TripAtlas 的脱敏公开样例，所有住宿点位均指向公开城门/地标附近，不含私人门牌与受版权保护的出版物文本。
+  - title: 消费与退换提示
+    tone: gold
+    body: 购买鲜花饼、茶叶与手工艺品时优先选明码标价门店，保留支付凭证，避开路边低价散装招揽。
+checklist:
+  - 提前 3–5 天确认城际动车余票
+  - 准备防风外套与高倍防晒霜（高原紫外线强）
+  - 手机缓存好单文件离线 HTML 地图作为无信号兜底
+  - 需要微调门牌时，在 URL 末尾加上 ?edit=1 拖动点位并导出 JSON 补丁
+  - 核对当地农贸市场与集市的开市日期
+  - 出发前确认各景区官方预约小程序开放时间
+sources:
+  - tag: 交通
+    title: 铁路 12306 官方网站
+    url: https://www.12306.cn/
+  - tag: 地图
+    title: TripAtlas 使用说明与 JSON Schema
+    url: https://github.com/yourname15/trip-atlas
+credits:
+  - "公开样例内容为 TripAtlas 项目原创编写，采用 MIT 协议共享。"

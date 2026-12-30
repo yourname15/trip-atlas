@@ -1,0 +1,185 @@
+- id: ky_station_stay
+  name: 京都站片区（示例住宿锚点）
+  short: 京都站
+  map_label: "★ 京都站（示例锚点）"
+  city: kyoto
+  cat: hotel
+  lon: 135.7588
+  lat: 34.9858
+  badge: 住宿锚点
+  from_hotel: 行程起点
+  desc: 定位在公开地标京都站附近，用于演示 WGS-84 海外底图上的自动路线计算。
+  tips: 私人出行时把真实酒店放进 gitignore 的 trips/local/ 目录。
+  pri: 100
+- id: ky_kiyomizu
+  name: 清水寺 Kiyomizu-dera
+  short: 清水寺
+  city: kyoto
+  cat: spot
+  lon: 135.7850
+  lat: 34.9949
+  badge: 世界遗产
+  from_hotel: 巴士约 20 分钟
+  desc: 东山半山腰经典木构寺院，从悬空舞台远眺京都盆地与四季山色。
+  tips: 开门后首批入园体验最佳。
+  pri: 94
+  note_section: kyoto_guide
+  note_query: Kiyomizu-dera
+- id: ky_fushimi
+  name: 伏见稻荷大社 Fushimi Inari
+  short: 伏见稻荷
+  city: kyoto
+  cat: spot
+  lon: 135.7727
+  lat: 34.9671
+  badge: 地标神社
+  from_hotel: JR 奈良线约 6 分钟
+  desc: 稻荷神社总本社，山坡上绵延成排朱红千本鸟居。
+  tips: 全天开放，清晨光线通透且人少。
+  pri: 94
+  note_section: kyoto_guide
+  note_query: Fushimi Inari
+- id: ky_kinkakuji
+  name: 金阁寺 Kinkaku-ji
+  short: 金阁寺
+  city: kyoto
+  cat: spot
+  lon: 135.7292
+  lat: 35.0394
+  badge: 世界遗产
+  from_hotel: 巴士/打车约 35 分钟
+  desc: 贴满金箔的禅宗舍利殿倒映镜湖池，午后顺光尤为耀眼。
+  tips: 推荐安排在晴天午后游览。
+  pri: 88
+- id: ky_bamboo
+  name: 岚山竹林小径 Arashiyama
+  short: 岚山竹林
+  city: kyoto
+  cat: spot
+  lon: 135.6713
+  lat: 35.0168
+  badge: 自然步道
+  from_hotel: JR 嵯峨野线约 18 分钟
+  desc: 高耸翠绿的竹林隧道，可串联天龙寺北门与渡月桥河畔。
+  tips: 上午早到更能拍出静谧纵深感。
+  pri: 90
+  note_section: kyoto_guide
+  note_query: Arashiyama
+- id: ky_gion
+  name: 祇园花见小路 Gion
+  short: 祇园
+  city: kyoto
+  cat: spot
+  lon: 135.7751
+  lat: 35.0037
+  badge: 历史街区
+  from_hotel: 巴士约 18 分钟
+  desc: 保存完好的传统町屋与茶屋街景，黄昏亮灯后最具韵味。
+  tips: 留意私人小巷禁入与拍摄提示牌。
+  pri: 85
+- id: ky_philosopher
+  name: 哲学之道 Philosopher's Path
+  short: 哲学之道
+  city: kyoto
+  cat: spot
+  lon: 135.7955
+  lat: 35.0268
+  badge: 运河步道
+  from_hotel: 巴士约 35 分钟
+  desc: 串联银阁寺与南禅寺的石板运河小路，沿途分布独立咖啡与手作小店。
+  tips: 樱花季与红叶季风景最出彩。
+  pri: 76
+- id: ky_nishiki
+  name: 锦市场 Nishiki Market
+  short: 锦市场
+  city: kyoto
+  cat: food
+  sub_type: snack
+  top_pick: true
+  lon: 135.7649
+  lat: 35.0050
+  badge: 百年美食街
+  from_hotel: 步行/地铁约 15 分钟
+  desc: 绵延五个街区的有顶棚市集，集合京渍物、豆皮、玉子烧与抹茶点心。
+  tips: 尽量在摊位旁吃完再走，避免边走边吃。
+  pri: 74
+  note_section: kyoto_guide
+  note_query: Nishiki Market
+- id: ky_arabica
+  name: 东山精品咖啡街角
+  short: 东山咖啡
+  city: kyoto
+  cat: food
+  sub_type: cafe
+  top_pick: true
+  lon: 135.7785
+  lat: 34.9985
+  badge: 咖啡甜品
+  from_hotel: 距八坂塔步行即达
+  desc: 位于东山石板坡道旁的网红意式咖啡馆，适合早间顺路打卡。
+  tips: 上午开门时段排队较短。
+  pri: 68
+- id: ky_pontocho
+  name: 先斗町鸭川美食巷
+  short: 先斗町
+  city: kyoto
+  cat: food
+  sub_type: meal
+  lon: 135.7711
+  lat: 35.0063
+  badge: 河畔晚餐
+  from_hotel: 距祇园步行约 7 分钟
+  desc: 紧邻鸭川的灯笼窄巷，聚集各式京料理与居酒屋。
+  tips: 旺季临河景观位建议提前预约。
+  pri: 66
+- id: ky_arashiyama_food
+  name: 岚山汤豆腐与荞麦面片区
+  short: 岚山豆腐
+  city: kyoto
+  cat: food
+  sub_type: meal
+  lon: 135.6775
+  lat: 35.0138
+  badge: 地方正餐
+  from_hotel: 距竹林步行约 8 分钟
+  desc: 渡月桥附近集中了多家人气手打荞麦面与京都汤豆腐餐厅。
+  tips: 12:30 为排队高峰，建议提前或错峰用餐。
+  pri: 64
+- id: ky_sannenzaka
+  name: 三年坂陶瓷手工艺街
+  short: 三年坂
+  city: kyoto
+  cat: shop
+  sub_type: craft
+  lon: 135.7808
+  lat: 34.9973
+  badge: 陶器文创
+  from_hotel: 清水寺下行即达
+  desc: 沿石阶两侧分布清水烧瓷器工作室与传统和果子老店。
+  tips: 购买瓷器记得请店家加固防震包装。
+  pri: 66
+- id: ky_matcha
+  name: 祇园宇治抹茶老铺片区
+  short: 宇治抹茶
+  city: kyoto
+  cat: shop
+  sub_type: craft
+  lon: 135.7758
+  lat: 35.0032
+  badge: 茶礼伴手礼
+  from_hotel: 祇园中心片区
+  desc: 可选购宇治产区抹茶粉与焙茶礼盒，适合作为轻便伴手礼。
+  tips: 抹茶开封后注意密封避光保存。
+  pri: 64
+- id: ky_station_hub
+  name: 京都站 JR 与新干线枢纽
+  short: 京都站枢纽
+  city: kyoto
+  cat: transit
+  lon: 135.7585
+  lat: 34.9855
+  badge: 轨道枢纽
+  from_hotel: 锚点旁
+  desc: 汇集东海道新干线、JR 奈良/嵯峨野线、近铁、地铁与市巴士总站。
+  tips: 往东山方向乘巴士请从北侧京都塔出口出站。
+  pri: 78
