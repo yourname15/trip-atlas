@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "trip-atlas"
-version = "0.2.0"
+version = "0.3.0"
 description = "Offline-first single-file interactive travel map builder with multi-CRS (GCJ-02/WGS-84) support and built-in visual coordinate calibrator."
 readme = "README.md"
 license = { text = "MIT" }

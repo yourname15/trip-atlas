@@ -8,7 +8,10 @@ from typing import Any
 import yaml
 
 from .geo import convert_coord
+from .loader import VALID_CATS
 from .providers import get_provider
+
+EDITABLE_META_FIELDS = ("name", "short", "cat", "badge", "from_hotel", "desc", "tips")
 
 
 def _locate_pois_file(trip_dir: pathlib.Path) -> pathlib.Path:
@@ -58,14 +61,24 @@ def apply_patch(
         if pid not in by_id:
             skipped_ids.append(pid)
             continue
-        lon, lat = float(vals["lon"]), float(vals["lat"])
-        poi_crs = str(by_id[pid].get("crs", trip_crs))
-        if patch_crs and poi_crs and patch_crs != poi_crs:
-            lon, lat = convert_coord(lon, lat, patch_crs, poi_crs)
-        by_id[pid]["lon"] = round(lon, 6)
-        by_id[pid]["lat"] = round(lat, 6)
+        if not isinstance(vals, dict):
+            skipped_ids.append(pid)
+            continue
+        if "lon" in vals and "lat" in vals:
+            lon, lat = float(vals["lon"]), float(vals["lat"])
+            poi_crs = str(by_id[pid].get("crs", trip_crs))
+            if patch_crs and poi_crs and patch_crs != poi_crs:
+                lon, lat = convert_coord(lon, lat, patch_crs, poi_crs)
+            by_id[pid]["lon"] = round(lon, 6)
+            by_id[pid]["lat"] = round(lat, 6)
         if "approx" in vals:
             by_id[pid]["approx"] = bool(vals["approx"])
+        for field in EDITABLE_META_FIELDS:
+            if field in vals and vals[field] is not None:
+                val = str(vals[field])
+                if field == "cat" and val not in VALID_CATS:
+                    raise ValueError(f"Invalid category '{val}' in patch for POI '{pid}'")
+                by_id[pid][field] = val
         updated_ids.append(pid)
 
     added_ids: list[str] = []

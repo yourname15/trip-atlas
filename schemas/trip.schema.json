@@ -10,6 +10,7 @@
     "title": { "type": "string", "minLength": 1 },
     "subtitle": { "type": "string" },
     "provider": { "type": "string", "enum": ["gaode", "esri", "osm"] },
+    "lang": { "type": "string", "enum": ["zh", "en"] },
     "input_crs": { "type": "string", "enum": ["GCJ-02", "WGS-84"] },
     "default_view": { "type": "string" },
     "bounds": {

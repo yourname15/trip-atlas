@@ -239,11 +239,18 @@ def load_trip(trip_dir: pathlib.Path | str) -> TripData:
     verify_poi_note_links(pois, section_texts)
 
     media = _load_media(tdir, meta.get("media"))
+    lang = str(meta.get("lang", "zh")).lower()
+    if lang not in ("zh", "en"):
+        lang = "zh"
+    default_notes_label = "Guide & Notes" if lang == "en" else "风物·攻略"
+    default_search_ph = "Search places, food, crafts..." if lang == "en" else "搜地点、美食、特产..."
+    default_notes_ph = "Search guide notes..." if lang == "en" else "搜攻略原文关键词..."
 
     config = {
         "id": str(meta["id"]),
         "title": str(meta["title"]),
         "subtitle": str(meta.get("subtitle", "")),
+        "lang": lang,
         "provider": provider,
         "views": views,
         "default_view": default_view,
@@ -251,9 +258,9 @@ def load_trip(trip_dir: pathlib.Path | str) -> TripData:
         "min_z": float(meta.get("min_z", provider["min_z"])),
         "max_z": float(meta.get("max_z", provider["max_z"])),
         "cities": cities,
-        "notes_tab_label": str(meta.get("notes_tab_label", "风物·攻略")),
-        "search_placeholder": str(meta.get("search_placeholder", "搜地点、美食、特产...")),
-        "notes_search_placeholder": str(meta.get("notes_search_placeholder", "搜攻略原文关键词...")),
+        "notes_tab_label": str(meta.get("notes_tab_label", default_notes_label)),
+        "search_placeholder": str(meta.get("search_placeholder", default_search_ph)),
+        "notes_search_placeholder": str(meta.get("notes_search_placeholder", default_notes_ph)),
         "credits": [str(x) for x in meta.get("credits", [])],
         "has_notes_tab": bool(notes_html or meta.get("trivia") or meta.get("compare_tables")),
     }

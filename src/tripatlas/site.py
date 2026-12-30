@@ -14,12 +14,13 @@ def _render_index_html(cards: list[dict[str, Any]]) -> str:
     card_html = []
     for c in cards:
         badge_cls = "badge-cn" if c["crs"] == "GCJ-02" else "badge-global"
+        lang_pill = "EN" if c.get("lang") == "en" else "中文"
         card_html.append(
             f"""
       <article class="card">
         <div class="card-top">
           <span class="badge {badge_cls}">{html.escape(c['provider_name'])}</span>
-          <span class="crs-tag">{html.escape(c['crs'])}</span>
+          <span class="crs-tag">{html.escape(c['crs'])} · {lang_pill}</span>
         </div>
         <h2>{html.escape(c['title'])}</h2>
         <p class="sub">{html.escape(c['subtitle'])}</p>
@@ -58,6 +59,7 @@ def _render_index_html(cards: list[dict[str, Any]]) -> str:
     --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  code {{ white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }}
   body {{
     font-family: var(--sans);
     background: var(--paper);
@@ -263,6 +265,7 @@ def build_site(
                 "subtitle": trip.config.get("subtitle", ""),
                 "provider_name": trip.provider["name"],
                 "crs": trip.provider["crs"],
+                "lang": trip.config.get("lang", "zh"),
                 "pois": len(trip.pois),
                 "routes": len(trip.routes),
                 "days": len(trip.days),

@@ -730,6 +730,7 @@
   <span id="editStatus">校准模式 · 拖动点位微调</span>
   <button type="button" id="btnEditAdd">+ 新建点</button>
   <button type="button" id="btnEditUndo">撤销</button>
+  <button type="button" class="primary hidden" id="btnEditSaveLocal">保存到本地 YAML</button>
   <button type="button" class="primary" id="btnEditExport">导出补丁 (0)</button>
 </div>
 
@@ -848,6 +849,36 @@
   </div>
 </div>
 
+<!-- Edit POI Metadata Modal (?edit=1) -->
+<div class="modal-bg" id="editPoiModal">
+  <div class="modal-card">
+    <h3 id="epModalTitle">编辑点位信息</h3>
+    <label for="epName" id="epLblName">完整名称</label>
+    <input id="epName"/>
+    <label for="epShort" id="epLblShort">地图短标签</label>
+    <input id="epShort"/>
+    <label for="epCat" id="epLblCat">分类</label>
+    <select id="epCat">
+      <option value="spot">spot</option>
+      <option value="food">food</option>
+      <option value="shop">shop</option>
+      <option value="hotel">hotel</option>
+      <option value="transit">transit</option>
+      <option value="avoid">avoid</option>
+    </select>
+    <label for="epBadge" id="epLblBadge">角标/徽章</label>
+    <input id="epBadge"/>
+    <label for="epDesc" id="epLblDesc">简介</label>
+    <textarea id="epDesc" style="height:68px;font-family:inherit;"></textarea>
+    <label for="epTips" id="epLblTips">贴士</label>
+    <input id="epTips"/>
+    <div class="modal-actions">
+      <button class="pd-btn" id="epCancel">取消</button>
+      <button class="pd-btn primary" id="epSave">应用修改</button>
+    </div>
+  </div>
+</div>
+
 <!-- Export Patch Modal (?edit=1) -->
 <div class="modal-bg" id="exportModal">
   <div class="modal-card">
@@ -891,31 +922,148 @@ const CHECKLIST = __CHECKLIST_JSON__;
   const VIEWS = new Map(CONFIG.views.map(v => [v.id, v]));
   const CITY_MAP = new Map((CONFIG.cities || []).map(c => [c.id, c]));
   const DAY_MAP = new Map(DAYS.map(d => [d.id, d]));
+  const LANG = CONFIG.lang === "en" ? "en" : "zh";
+  const I18N = {
+    zh: {
+      findRoute: "查路线", more: "更多", zoomIn: "放大", zoomOut: "缩小", reset: "复位视角", locate: "定位当前位置",
+      popBasemap: "底图与外观", optSat: "卫星影像（联网加载）", optOff: "纯离线底板（零联网）",
+      optVecTpl: n => `实时 ${n} + 离线底板`, allRoutes: "显示全部预设路线", nightMode: "夜间护眼模式",
+      popLegend: "路线配色说明", legWalk: "步行", legTaxi: "打车 / 包车", legShuttle: "观光车 / 巴士",
+      legTransit: "轨道 / 城际交通", legAvoid: "停运 / 避坑",
+      tabExplore: "地图探索", tabTransit: "预设路线", tabCheck: "清单·来源",
+      hintStrip: "第 1 排切换区域，第 2 排按分类筛选；点任意地点显示路线，点「查路线」可任选 A→B 两点。URL 后加 <code>?edit=1</code> 可拖拽校准坐标。",
+      transitIntro: "点击任意条目即可在干净的地图上展开该段路线。", noRoutes: "暂无预设路线；可使用「查路线」在地图上任选两点。",
+      triviaTitle: "风物速览", triviaNext: "换一张", openAll: "全展", closeAll: "全收",
+      chkHead: "行前清单（本机自动保存）", srcHead: "参考资料（联网打开）", creditsHead: "坐标与数据说明",
+      close: "关闭", reselect: "重选两点", exit: "退出", full: "全屏", expand: "展开 ▴", collapse: "收起 ▾",
+      allCities: "全部路线", pick1: "第 1 步：请点击地图上的起点", pick2: s => `起点「${s}」· 第 2 步：点击终点`,
+      catCore: "必去", catSpot: n => `景点 ${n}`, catFood: n => `吃喝 ${n}`, catShop: n => `特产 ${n}`,
+      catAvoid: "避坑", catAll: n => `全部 ${n}`,
+      headCore: "必去地标与住宿", headSpot: "全部景点（按距中心排序）", headFood: "吃喝点位（按距中心排序）",
+      headShop: "特产与文创", headAvoid: "避坑 / 提醒", headAll: "全部点位", headSearch: "搜索结果",
+      countUnit: n => `${n} 处`, visitedSub: (v, n) => `已打卡 ${v}/${n}`,
+      gpsDist: lbl => `📍 距当前位置约 ${lbl}`, traffic: "交通：",
+      btnVisited: "✓ 已打卡", btnMarkVisited: "标记已打卡", btnCopyCoord: "复制坐标", btnShare: "分享链接",
+      btnJumpNote: "查看攻略笔记", btnEditInfo: "编辑信息", btnRouteFromHere: "查两点路线",
+      visitedTag: "✓ 已打卡", approxNote: "（参考定位 · 建议核对门牌或用 ?edit=1 拖拽）",
+      sheetPeek: "上拉看行程 / 必去列表", sheetPeekCat: t => `上拉看 ${t}（按近远排序）`,
+      sheetPeekAll: n => `上拉看全部 ${n} 处地点`, sheetCollapse: "下滑或点「收起」返回地图",
+      modeOff: c => `纯离线底板 (${c}) · 零联网`, modeNoPlate: "无离线底板 · 请切换在线模式",
+      modeSat: z => `卫星影像 z${z}`, modeFallback: "离线兜底",
+      editAdd: "+ 新建点", editUndo: "撤销", editSaveLocal: "保存到本地 YAML",
+      editExport: n => `导出补丁 (${n})`, editStatusIdle: c => `校准模式 (${c}) · 拖动点位微调`,
+      editStatusAdd: "请在地图空白处点击以新增点位", editDragging: (s, x, y) => `拖动中 ${s}: ${x}, ${y}`,
+      editSavedLocal: (u, a) => `已写入本地 YAML（更新 ${u}，新增 ${a}）`, editSaveFail: e => `保存失败：${e}`,
+      toastCopiedLink: "已复制分享链接", toastCopiedCoord: c => `已复制坐标：${c}`,
+      toastCalibrated: (s, x, y) => `已校准 ${s}：${x}, ${y}`, toastUpdatedMeta: s => `已更新：${s}`,
+      toastUndoEmpty: "没有可撤销的校准动作", toastLocating: "正在获取当前 GPS 位置…",
+      toastNoGeo: "当前浏览器不支持地理定位", toastLocated: a => `已定位（误差约 ${a}m）`,
+      toastOutBounds: "当前位置在本地图范围之外，已记录距离参考", toastGeoErr: m => `定位失败：${m}`,
+      toastVisitedOn: s => `已打卡：${s}`, toastVisitedOff: s => `已取消打卡：${s}`,
+      toastPickOther: "请选择另一个地点作为终点", toastAddedPin: s => `已新增点位：${s}`,
+      toastUniqueId: "请输入唯一有效的点位 ID", toastCopiedPatch: "补丁 JSON 已复制",
+      toastManualCopy: "请手动全选复制", matchStat: n => `找到 ${n} 处匹配`, noMatch: "无匹配结果",
+      epTitle: "编辑点位信息", epName: "完整名称", epShort: "地图短标签", epCat: "分类",
+      epBadge: "角标/徽章", epDesc: "简介", epTips: "贴士", cancel: "取消", save: "应用修改",
+      npTitle: "新增点位", npSave: "加入补丁", expTitle: "坐标校准补丁 JSON",
+      expHint: "已尝试自动下载补丁文件。回到仓库目录执行：", expCopy: "复制 JSON", expDone: "完成",
+      crossCity: km => `跨城约 ${km} km`, walkMin: m => `步行约 ${m} 分钟`, driveMin: m => `车程约 ${m} 分钟`,
+      crossCityTip: (a, b) => `跨城行程：${a} ↔ ${b}（建议使用城际交通接驳）。`,
+      walkTip: m => `直线约 ${m}m，具体路况请点外部地图导航。`,
+      driveTip: km => `估算里程约 ${km} km（实时路况以导航为准）。`,
+      startPrefix: s => `起 · ${s}`, endPrefix: s => `终 · ${s}`, startGlyph: "起", endGlyph: "终",
+      amapSearch: "高德搜门牌", amapNav: "高德导航", amapRoute: "高德路线规划", gRoute: "Google 路线规划",
+      creditEngine: "引擎：TripAtlas 单文件离线交互地图（支持 URL 后加 ?edit=1 拖拽校准）",
+      creditProv: p => `坐标体系与底图：${p}`,
+      modes: { walk: "步行", taxi: "打车/包车", shuttle: "观光车/巴士", transit: "轨道/城际", avoid: "跳过/避坑" },
+      subs: { hotpot: ["锅", "火锅"], cafe: ["咖", "咖啡甜品"], snack: ["粉", "小吃市集"], meal: ["菜", "正餐"], bakery: ["饼", "烘焙糕点"], market: ["市", "市场商超"], craft: ["艺", "文创手工艺"] },
+      cats: { hotel: ["宿", "住宿"], avoid: ["✕", "避坑"], transit: ["交", "交通"], spot: "景点" },
+    },
+    en: {
+      findRoute: "Find Route", more: "More", zoomIn: "Zoom in", zoomOut: "Zoom out", reset: "Reset view", locate: "Locate me",
+      popBasemap: "Basemap & Theme", optSat: "Satellite (online)", optOff: "Offline plates only",
+      optVecTpl: n => `Live ${n} + offline plates`, allRoutes: "Show all curated routes", nightMode: "Night mode",
+      popLegend: "Route Colors", legWalk: "Walk", legTaxi: "Taxi / Car", legShuttle: "Bus / Shuttle",
+      legTransit: "Rail / Transit", legAvoid: "Skip / Caution",
+      tabExplore: "Explore", tabTransit: "Routes", tabCheck: "List & Info",
+      hintStrip: "Row 1 jumps regions; row 2 filters categories. Tap any pin for routes, or Find Route for A→B. Add <code>?edit=1</code> to calibrate pins.",
+      transitIntro: "Tap any item to display that route on the map.", noRoutes: "No preset routes. Use Find Route to pick any two pins.",
+      triviaTitle: "Local Notes", triviaNext: "Next", openAll: "Expand", closeAll: "Collapse",
+      chkHead: "Packing & Prep Checklist (saved locally)", srcHead: "References (online)", creditsHead: "Credits & CRS",
+      close: "Close", reselect: "Pick Again", exit: "Exit", full: "Full", expand: "Expand ▴", collapse: "Hide ▾",
+      allCities: "All", pick1: "Step 1: tap starting pin on map", pick2: s => `From "${s}" · Step 2: tap destination`,
+      catCore: "Core", catSpot: n => `Sights ${n}`, catFood: n => `Food ${n}`, catShop: n => `Shops ${n}`,
+      catAvoid: "Avoid", catAll: n => `All ${n}`,
+      headCore: "Core Landmarks & Stay", headSpot: "Sights (nearest first)", headFood: "Food & Cafes (nearest first)",
+      headShop: "Markets & Crafts", headAvoid: "Caution", headAll: "All Places", headSearch: "Search Results",
+      countUnit: n => `${n}`, visitedSub: (v, n) => `Visited ${v}/${n}`,
+      gpsDist: lbl => `📍 ~${lbl} away`, traffic: "Access: ",
+      btnVisited: "✓ Visited", btnMarkVisited: "Mark Visited", btnCopyCoord: "Copy Coords", btnShare: "Share Link",
+      btnJumpNote: "Read Guide Note", btnEditInfo: "Edit Info", btnRouteFromHere: "Route from here",
+      visitedTag: "✓ Visited", approxNote: " (approx · drag in ?edit=1 to refine)",
+      sheetPeek: "Pull up for itinerary & list", sheetPeekCat: t => `Pull up for ${t}`,
+      sheetPeekAll: n => `Pull up for all ${n} places`, sheetCollapse: "Swipe down or tap Hide",
+      modeOff: c => `Offline plates (${c})`, modeNoPlate: "No offline plates · use online mode",
+      modeSat: z => `Satellite z${z}`, modeFallback: "offline fallback",
+      editAdd: "+ Add Pin", editUndo: "Undo", editSaveLocal: "Save YAML",
+      editExport: n => `Export (${n})`, editStatusIdle: c => `Edit (${c}) · Drag pins to adjust`,
+      editStatusAdd: "Tap blank map to place a new pin", editDragging: (s, x, y) => `Dragging ${s}: ${x}, ${y}`,
+      editSavedLocal: (u, a) => `Saved YAML (updated ${u}, added ${a})`, editSaveFail: e => `Save failed: ${e}`,
+      toastCopiedLink: "Share link copied", toastCopiedCoord: c => `Copied: ${c}`,
+      toastCalibrated: (s, x, y) => `Moved ${s}: ${x}, ${y}`, toastUpdatedMeta: s => `Updated: ${s}`,
+      toastUndoEmpty: "Nothing to undo", toastLocating: "Locating via GPS…",
+      toastNoGeo: "Geolocation not supported", toastLocated: a => `Located (±${a}m)`,
+      toastOutBounds: "Outside map bounds; distance still enabled", toastGeoErr: m => `GPS error: ${m}`,
+      toastVisitedOn: s => `Checked in: ${s}`, toastVisitedOff: s => `Unchecked: ${s}`,
+      toastPickOther: "Please pick a different destination", toastAddedPin: s => `Added: ${s}`,
+      toastUniqueId: "Enter a unique valid ID", toastCopiedPatch: "Patch JSON copied",
+      toastManualCopy: "Select & copy JSON manually", matchStat: n => `${n} match(es)`, noMatch: "No matches",
+      epTitle: "Edit Place Details", epName: "Full Name", epShort: "Map Label", epCat: "Category",
+      epBadge: "Badge", epDesc: "Description", epTips: "Tips", cancel: "Cancel", save: "Apply",
+      npTitle: "Add Place", npSave: "Add to Patch", expTitle: "Calibration Patch JSON",
+      expHint: "Download triggered. Apply in terminal with:", expCopy: "Copy JSON", expDone: "Done",
+      crossCity: km => `Intercity ~${km} km`, walkMin: m => `Walk ~${m} min`, driveMin: m => `Drive ~${m} min`,
+      crossCityTip: (a, b) => `Intercity leg: ${a} ↔ ${b}.`,
+      walkTip: m => `Direct ~${m}m; check live routing below.`,
+      driveTip: km => `Estimated ~${km} km; check live routing below.`,
+      startPrefix: s => `A · ${s}`, endPrefix: s => `B · ${s}`, startGlyph: "A", endGlyph: "B",
+      amapSearch: "AMap Search", amapNav: "AMap Nav", amapRoute: "AMap Directions", gRoute: "Google Directions",
+      creditEngine: "Engine: TripAtlas single-file offline map (?edit=1 to calibrate)",
+      creditProv: p => `CRS & Tiles: ${p}`,
+      modes: { walk: "Walk", taxi: "Taxi/Car", shuttle: "Bus/Shuttle", transit: "Rail/Transit", avoid: "Caution" },
+      subs: { hotpot: ["H", "Hotpot"], cafe: ["C", "Cafe"], snack: ["S", "Market/Snack"], meal: ["D", "Dining"], bakery: ["B", "Bakery"], market: ["M", "Market"], craft: ["A", "Craft"] },
+      cats: { hotel: ["★", "Stay"], avoid: ["✕", "Caution"], transit: ["T", "Transit"], spot: "Sights" },
+    },
+  };
+  const T = I18N[LANG];
+  const IS_LOCALHOST = /^https?:$/.test(location.protocol) && (location.hostname === "127.0.0.1" || location.hostname === "localhost");
+  document.documentElement.lang = LANG === "en" ? "en" : "zh-CN";
+
   const MODE_META = {
-    walk:    { name: "步行", color: "#15803D", w: 4.6 },
-    taxi:    { name: "打车/包车", color: "#1D4ED8", w: 4.4 },
-    shuttle: { name: "观光车/巴士", color: "#0F766E", w: 5.2 },
-    transit: { name: "轨道/城际", color: "#7C3AED", w: 5.0 },
-    avoid:   { name: "跳过/避坑", color: "#B91C1C", w: 4.2 },
+    walk:    { name: T.modes.walk, color: "#15803D", w: 4.6 },
+    taxi:    { name: T.modes.taxi, color: "#1D4ED8", w: 4.4 },
+    shuttle: { name: T.modes.shuttle, color: "#0F766E", w: 5.2 },
+    transit: { name: T.modes.transit, color: "#7C3AED", w: 5.0 },
+    avoid:   { name: T.modes.avoid, color: "#B91C1C", w: 4.2 },
   };
   const SUB_META = {
-    hotpot: { glyph: "锅", color: "#B83B2A", subName: "火锅" },
-    cafe:   { glyph: "咖", color: "#7C4A2D", subName: "咖啡甜品" },
-    snack:  { glyph: "粉", color: "#D97706", subName: "小吃市集" },
-    meal:   { glyph: "菜", color: "#C65F29", subName: "正餐" },
-    bakery: { glyph: "饼", color: "#C2416E", subName: "烘焙糕点" },
-    market: { glyph: "市", color: "#2D7A5E", subName: "市场商超" },
-    craft:  { glyph: "艺", color: "#8B5E2A", subName: "文创手工艺" },
+    hotpot: { glyph: T.subs.hotpot[0], color: "#B83B2A", subName: T.subs.hotpot[1] },
+    cafe:   { glyph: T.subs.cafe[0], color: "#7C4A2D", subName: T.subs.cafe[1] },
+    snack:  { glyph: T.subs.snack[0], color: "#D97706", subName: T.subs.snack[1] },
+    meal:   { glyph: T.subs.meal[0], color: "#C65F29", subName: T.subs.meal[1] },
+    bakery: { glyph: T.subs.bakery[0], color: "#C2416E", subName: T.subs.bakery[1] },
+    market: { glyph: T.subs.market[0], color: "#2D7A5E", subName: T.subs.market[1] },
+    craft:  { glyph: T.subs.craft[0], color: "#8B5E2A", subName: T.subs.craft[1] },
   };
 
   function getPoiVisual(p) {
     if (p.glyph && p.color) {
       return { glyph: p.glyph, color: p.color, subName: p.sub_name || "", isTop: !!p.top_pick };
     }
-    if (p.cat === "hotel") return { glyph: "宿", color: "#B83B2A", subName: "住宿", isTop: false };
-    if (p.cat === "avoid") return { glyph: "✕", color: "#B23A3A", subName: "避坑", isTop: false };
-    if (p.cat === "transit") return { glyph: "交", color: "#6D4AA3", subName: "交通", isTop: false };
-    if (p.cat === "spot") return { glyph: (p.short || p.name).slice(0, 1), color: "#2B4D6C", subName: "景点", isTop: !!p.top_pick };
+    if (p.cat === "hotel") return { glyph: T.cats.hotel[0], color: "#B83B2A", subName: T.cats.hotel[1], isTop: false };
+    if (p.cat === "avoid") return { glyph: T.cats.avoid[0], color: "#B23A3A", subName: T.cats.avoid[1], isTop: false };
+    if (p.cat === "transit") return { glyph: T.cats.transit[0], color: "#6D4AA3", subName: T.cats.transit[1], isTop: false };
+    if (p.cat === "spot") return { glyph: (p.short || p.name).slice(0, 1).toUpperCase(), color: "#2B4D6C", subName: T.cats.spot, isTop: !!p.top_pick };
     if (p.sub_type && SUB_META[p.sub_type]) {
       return { ...SUB_META[p.sub_type], isTop: !!p.top_pick };
     }
@@ -1073,23 +1221,74 @@ const CHECKLIST = __CHECKLIST_JSON__;
   function countByCat(c) { return POIS.filter(p => p.cat === c).length; }
   function catSummaryText(c) {
     const n = countByCat(c);
-    if (c === "spot") return `景点 ${n}`;
-    if (c === "food") return `吃喝 ${n}`;
-    if (c === "shop") return `特产 ${n}`;
-    if (c === "avoid") return "避坑";
-    if (c === "all") return `全部 ${POIS.length}`;
-    return "必去";
+    if (c === "spot") return T.catSpot(n);
+    if (c === "food") return T.catFood(n);
+    if (c === "shop") return T.catShop(n);
+    if (c === "avoid") return T.catAvoid;
+    if (c === "all") return T.catAll(POIS.length);
+    return T.catCore;
   }
   function updatePanelSubtitle() {
-    const base = CONFIG.subtitle || `${PROV.name} · ${POIS.length} 点位`;
+    const base = CONFIG.subtitle || `${PROV.name} · ${POIS.length}`;
     const vCount = visitedSet.size;
-    document.getElementById("panelSub").textContent = vCount > 0 ? `${base} · 已打卡 ${vCount}/${POIS.length}` : base;
+    document.getElementById("panelSub").textContent = vCount > 0 ? `${base} · ${T.visitedSub(vCount, POIS.length)}` : base;
   }
+  // Apply localized chrome strings once
+  document.getElementById("btnAbMode").textContent = T.findRoute;
+  document.getElementById("btnMore").textContent = T.more;
+  document.getElementById("btnZoomIn").title = T.zoomIn;
+  document.getElementById("btnZoomOut").title = T.zoomOut;
+  document.getElementById("btnReset").title = T.reset;
+  document.getElementById("btnLocate").title = T.locate;
+  document.getElementById("btnPickCancel").textContent = T.exit;
+  document.getElementById("rbSwap").textContent = T.reselect;
+  document.getElementById("lbClose").textContent = `${T.close} ✕`;
+  document.getElementById("btnSheetFull").textContent = T.full;
+  document.querySelector('.dtab[data-dtab="explore"]').textContent = T.tabExplore;
+  document.querySelector('.dtab[data-dtab="transit"]').textContent = T.tabTransit;
+  document.querySelector('.dtab[data-dtab="check"]').textContent = T.tabCheck;
+  document.querySelector("#dview-explore .hint-strip").innerHTML = T.hintStrip;
+  document.querySelector("#dview-transit > div:nth-child(2)").textContent = T.transitIntro;
+  document.querySelector("#triviaBox strong").textContent = T.triviaTitle;
+  document.getElementById("drawTriviaBtn").textContent = T.triviaNext;
+  document.getElementById("notesOpenAll").textContent = T.openAll;
+  document.getElementById("notesCloseAll").textContent = T.closeAll;
+  document.querySelector("#chkHead span").textContent = T.chkHead;
+  document.querySelector("#srcHead span").textContent = T.srcHead;
+  document.querySelector("#dview-check > .sec-mini:last-of-type span").textContent = T.creditsHead;
+  const popTitles = document.querySelectorAll("#morePop .pop-title");
+  if (popTitles[0]) popTitles[0].textContent = T.popBasemap;
+  if (popTitles[1]) popTitles[1].textContent = T.popLegend;
+  document.querySelector('#morePop .mode-opt[data-mapmode="online_sat"]').textContent = T.optSat;
+  document.querySelector('#morePop .mode-opt[data-mapmode="offline"]').textContent = T.optOff;
+  const popSw = document.querySelectorAll("#morePop .pop-switch span");
+  if (popSw[0]) popSw[0].textContent = T.allRoutes;
+  if (popSw[1]) popSw[1].textContent = T.nightMode;
+  const legSpans = document.querySelectorAll("#morePop .leg-item span");
+  [T.legWalk, T.legTaxi, T.legShuttle, T.legTransit, T.legAvoid].forEach((tx, idx) => { if (legSpans[idx]) legSpans[idx].textContent = tx; });
+  document.getElementById("btnEditAdd").textContent = T.editAdd;
+  document.getElementById("btnEditUndo").textContent = T.editUndo;
+  document.getElementById("btnEditSaveLocal").textContent = T.editSaveLocal;
+  document.getElementById("epModalTitle").textContent = T.epTitle;
+  document.getElementById("epLblName").textContent = T.epName;
+  document.getElementById("epLblShort").textContent = T.epShort;
+  document.getElementById("epLblCat").textContent = T.epCat;
+  document.getElementById("epLblBadge").textContent = T.epBadge;
+  document.getElementById("epLblDesc").textContent = T.epDesc;
+  document.getElementById("epLblTips").textContent = T.epTips;
+  document.getElementById("epCancel").textContent = T.cancel;
+  document.getElementById("epSave").textContent = T.save;
+  document.querySelector("#addPinModal h3").textContent = T.npTitle;
+  document.getElementById("npCancel").textContent = T.cancel;
+  document.getElementById("npSave").textContent = T.npSave;
+  document.querySelector("#exportModal h3").textContent = T.expTitle;
+  document.getElementById("expCopy").textContent = T.expCopy;
+  document.getElementById("expClose").textContent = T.expDone;
   updatePanelSubtitle();
-  document.getElementById("poiSearch").placeholder = CONFIG.search_placeholder || "搜地点、美食、特产...";
-  document.getElementById("notesSearch").placeholder = CONFIG.notes_search_placeholder || "搜攻略原文关键词...";
-  document.getElementById("optVec").textContent = `实时 ${PROV.name} + 离线底板`;
-  document.getElementById("tabBtnNotes").textContent = CONFIG.notes_tab_label || "风物·攻略";
+  document.getElementById("poiSearch").placeholder = CONFIG.search_placeholder || "";
+  document.getElementById("notesSearch").placeholder = CONFIG.notes_search_placeholder || "";
+  document.getElementById("optVec").textContent = T.optVecTpl(PROV.name);
+  document.getElementById("tabBtnNotes").textContent = CONFIG.notes_tab_label || "Notes";
 
   if (!CONFIG.has_notes_tab) {
     document.getElementById("tabBtnNotes").classList.add("hidden");
@@ -1123,7 +1322,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
   if ((CONFIG.cities || []).length > 1) {
     const rf = document.getElementById("rtFilter");
     rf.classList.remove("hidden");
-    rf.innerHTML = `<button class="mp-btn active" data-rcity="all">全部路线</button>` +
+    rf.innerHTML = `<button class="mp-btn active" data-rcity="all">${esc(T.allCities)}</button>` +
       CONFIG.cities.map(c => `<button class="mp-btn" data-rcity="${esc(c.id)}">${esc(c.name)}</button>`).join("");
   }
 
@@ -1134,12 +1333,12 @@ const CHECKLIST = __CHECKLIST_JSON__;
       if (p.approx) {
         return {
           url: `https://uri.amap.com/search?keyword=${encodeURIComponent((cityName ? cityName + " " : "") + p.short)}&center=${p.lon},${p.lat}&callnative=1`,
-          label: "高德搜门牌",
+          label: T.amapSearch,
         };
       }
       return {
         url: `https://uri.amap.com/marker?position=${p.lon},${p.lat}&name=${encodeURIComponent(p.name)}&coordinate=gaode&callnative=1`,
-        label: "高德导航",
+        label: T.amapNav,
       };
     }
     return {
@@ -1155,13 +1354,13 @@ const CHECKLIST = __CHECKLIST_JSON__;
       const m = mode === "walk" ? "walk" : "car";
       return {
         url: `https://uri.amap.com/navigation?from=${pA.lon},${pA.lat},${encodeURIComponent(pA.short)}&to=${pB.lon},${pB.lat},${encodeURIComponent(pB.short)}&mode=${m}&coordinate=gaode&callnative=1`,
-        label: "高德路线规划",
+        label: T.amapRoute,
       };
     }
     const tm = mode === "walk" ? "walking" : (mode === "transit" ? "transit" : "driving");
     return {
       url: `https://www.google.com/maps/dir/?api=1&origin=${pA.lat},${pA.lon}&destination=${pB.lat},${pB.lon}&travelmode=${tm}`,
-      label: "Google 路线规划",
+      label: T.gRoute,
     };
   }
 
@@ -1215,8 +1414,8 @@ const CHECKLIST = __CHECKLIST_JSON__;
     if (state.mapMode === "offline") {
       if (tileNodes.size) { tileLayer.innerHTML = ""; tileNodes.clear(); }
       document.getElementById("modeBadge").textContent = hasPlates
-        ? `纯离线底板 (${PROV.crs}) · 零联网`
-        : `无离线底板 · 请切换在线模式`;
+        ? T.modeOff(PROV.crs)
+        : T.modeNoPlate;
       return;
     }
     const zInt = clamp(Math.ceil(state.z - 0.15), Math.floor(MIN_Z), Math.floor(MAX_Z));
@@ -1294,8 +1493,8 @@ const CHECKLIST = __CHECKLIST_JSON__;
       }
     }, 320);
 
-    const modeTxt = state.mapMode === "online_sat" ? `卫星影像 z${zInt}` : `${PROV.name} z${zInt}`;
-    document.getElementById("modeBadge").textContent = hasPlates ? `${modeTxt} · 离线兜底` : modeTxt;
+    const modeTxt = state.mapMode === "online_sat" ? T.modeSat(zInt) : `${PROV.name} z${zInt}`;
+    document.getElementById("modeBadge").textContent = hasPlates ? `${modeTxt} · ${T.modeFallback}` : modeTxt;
   }
 
   // 3) Persistent Pin DOM nodes + ?edit=1 drag-to-calibrate
@@ -1334,7 +1533,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
       p.lat = Number(latOf(wy).toFixed(6));
       p.approx = false;
       const stEl = document.getElementById("editStatus");
-      if (stEl) stEl.textContent = `拖动中 ${p.short}: ${p.lon.toFixed(5)}, ${p.lat.toFixed(5)}`;
+      if (stEl) stEl.textContent = T.editDragging(p.short, p.lon.toFixed(5), p.lat.toFixed(5));
       renderNow();
     });
     el.addEventListener("pointerup", e => {
@@ -1370,24 +1569,74 @@ const CHECKLIST = __CHECKLIST_JSON__;
       isAdded.lat = p.lat;
     } else {
       editUndoStack.push({ type: "update", id: p.id, lon: oldLon, lat: oldLat, approx: oldApprox, prevPatch });
-      editPatch.updated[p.id] = { lon: p.lon, lat: p.lat, approx: false };
+      editPatch.updated[p.id] = { ...(editPatch.updated[p.id] || {}), lon: p.lon, lat: p.lat, approx: false };
     }
     const el = pinEls.get(p.id);
     if (el) el.classList.add("edited");
     updateEditBar();
-    showToast(`已校准 ${p.short}：${p.lon.toFixed(5)}, ${p.lat.toFixed(5)}`);
+    showToast(T.toastCalibrated(p.short, p.lon.toFixed(5), p.lat.toFixed(5)));
     if (state.selPoi === p.id) renderExplore();
+  }
+
+  let editingPoiId = null;
+  function applyPoiMetaEdit(pid, fields) {
+    const p = poiMap.get(pid);
+    if (!p) return false;
+    const prevMeta = {};
+    for (const k of ["name", "short", "cat", "badge", "desc", "tips"]) prevMeta[k] = p[k];
+    const prevPatch = editPatch.updated[pid] ? { ...editPatch.updated[pid] } : null;
+    for (const [k, v] of Object.entries(fields)) {
+      if (v === undefined || v === null) continue;
+      if (["name", "short", "cat", "badge", "desc", "tips"].includes(k)) p[k] = String(v);
+    }
+    const isAdded = editPatch.added.find(x => x.id === pid);
+    if (isAdded) {
+      Object.assign(isAdded, fields);
+    } else {
+      editPatch.updated[pid] = { ...(editPatch.updated[pid] || {}), ...fields };
+      editUndoStack.push({ type: "meta", id: pid, prevMeta, prevPatch });
+    }
+    const el = pinEls.get(pid);
+    if (el) {
+      const vis = getPoiVisual(p);
+      el.className = `poi-pin ${p.cat}${vis.isTop ? " top-pick" : ""} edited`;
+      el.title = p.name;
+      el.setAttribute("aria-label", p.name);
+      el.style.background = vis.color;
+      el.textContent = vis.glyph;
+    }
+    rebuildCatBar();
+    updateEditBar();
+    renderExplore();
+    renderNow();
+    showToast(T.toastUpdatedMeta(p.short));
+    return true;
+  }
+
+  function openEditPoiModal(pid) {
+    const p = poiMap.get(pid);
+    if (!p) return;
+    editingPoiId = pid;
+    document.getElementById("epName").value = p.name || "";
+    document.getElementById("epShort").value = p.short || "";
+    document.getElementById("epCat").value = p.cat || "spot";
+    document.getElementById("epBadge").value = p.badge || "";
+    document.getElementById("epDesc").value = p.desc || "";
+    document.getElementById("epTips").value = p.tips || "";
+    document.getElementById("editPoiModal").classList.add("open");
   }
 
   function updateEditBar() {
     if (!EDIT_MODE) return;
     const cnt = Object.keys(editPatch.updated).length + editPatch.added.length;
-    document.getElementById("btnEditExport").textContent = `导出补丁 (${cnt})`;
+    document.getElementById("btnEditExport").textContent = T.editExport(cnt);
     document.getElementById("btnEditAdd").classList.toggle("active", state.addPinMode);
     document.getElementById("editStatus").textContent = state.addPinMode
-      ? "请在地图空白处点击以新增点位"
-      : `校准模式 (${PROV.crs}) · 拖动点位微调`;
+      ? T.editStatusAdd
+      : T.editStatusIdle(PROV.crs);
     stage.classList.toggle("adding-pin", state.addPinMode);
+    const saveLocalBtn = document.getElementById("btnEditSaveLocal");
+    if (saveLocalBtn) saveLocalBtn.classList.toggle("hidden", !IS_LOCALHOST);
   }
 
   if (EDIT_MODE) {
@@ -1400,7 +1649,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
     });
     document.getElementById("btnEditUndo").addEventListener("click", () => {
       const act = editUndoStack.pop();
-      if (!act) { showToast("没有可撤销的校准动作"); return; }
+      if (!act) { showToast(T.toastUndoEmpty); return; }
       if (act.type === "update") {
         const p = poiMap.get(act.id);
         if (p) { p.lon = act.lon; p.lat = act.lat; p.approx = act.approx; }
@@ -1409,6 +1658,15 @@ const CHECKLIST = __CHECKLIST_JSON__;
           delete editPatch.updated[act.id];
           pinEls.get(act.id)?.classList.remove("edited");
         }
+      } else if (act.type === "meta") {
+        const p = poiMap.get(act.id);
+        if (p) Object.assign(p, act.prevMeta);
+        if (act.prevPatch) editPatch.updated[act.id] = act.prevPatch;
+        else {
+          delete editPatch.updated[act.id];
+          pinEls.get(act.id)?.classList.remove("edited");
+        }
+        rebuildCatBar();
       } else if (act.type === "move_added") {
         const p = poiMap.get(act.id);
         const ad = editPatch.added.find(x => x.id === act.id);
@@ -1443,10 +1701,48 @@ const CHECKLIST = __CHECKLIST_JSON__;
         setTimeout(() => URL.revokeObjectURL(a.href), 1500);
       } catch (_) {}
     });
+    document.getElementById("btnEditSaveLocal").addEventListener("click", async () => {
+      const payload = { trip_id: CONFIG.id, crs: PROV.crs, updated: editPatch.updated, added: editPatch.added };
+      try {
+        const resp = await fetch("/__tripatlas/apply-patch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) { showToast(T.editSaveFail(data.error || resp.status)); return; }
+        editPatch.updated = {};
+        editPatch.added = [];
+        editUndoStack.length = 0;
+        document.querySelectorAll(".poi-pin.edited").forEach(el => el.classList.remove("edited"));
+        updateEditBar();
+        showToast(T.editSavedLocal((data.updated || []).length, (data.added || []).length));
+      } catch (err) {
+        showToast(T.editSaveFail(err.message || err));
+      }
+    });
+    document.getElementById("epCancel").addEventListener("click", () => {
+      editingPoiId = null;
+      document.getElementById("editPoiModal").classList.remove("open");
+    });
+    document.getElementById("epSave").addEventListener("click", () => {
+      if (!editingPoiId) return;
+      const fields = {
+        name: document.getElementById("epName").value.trim(),
+        short: document.getElementById("epShort").value.trim(),
+        cat: document.getElementById("epCat").value,
+        badge: document.getElementById("epBadge").value.trim(),
+        desc: document.getElementById("epDesc").value.trim(),
+        tips: document.getElementById("epTips").value.trim(),
+      };
+      applyPoiMetaEdit(editingPoiId, fields);
+      editingPoiId = null;
+      document.getElementById("editPoiModal").classList.remove("open");
+    });
     document.getElementById("expCopy").addEventListener("click", () => {
       const txt = document.getElementById("exportJson").value;
-      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => showToast("补丁 JSON 已复制")).catch(() => showToast("请手动全选复制"));
-      else showToast("请手动全选复制");
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => showToast(T.toastCopiedPatch)).catch(() => showToast(T.toastManualCopy));
+      else showToast(T.toastManualCopy);
     });
     document.getElementById("expClose").addEventListener("click", () => document.getElementById("exportModal").classList.remove("open"));
     document.getElementById("npCancel").addEventListener("click", () => {
@@ -1460,11 +1756,11 @@ const CHECKLIST = __CHECKLIST_JSON__;
       const short = document.getElementById("npShort").value.trim() || name.slice(0, 8);
       const cat = document.getElementById("npCat").value;
       const city = document.getElementById("npCity").value.trim();
-      if (!pid || poiMap.has(pid)) { showToast("请输入唯一有效的点位 ID"); return; }
+      if (!pid || poiMap.has(pid)) { showToast(T.toastUniqueId); return; }
       const entry = {
         id: pid, name, short, cat, city,
         lon: pendingAddCoord.lon, lat: pendingAddCoord.lat,
-        badge: cat, fromHotel: "", desc: "校准模式新增点位", tips: "", pri: 70, approx: false,
+        badge: cat, fromHotel: "", desc: LANG === "en" ? "Added via calibrator" : "校准模式新增点位", tips: "", pri: 70, approx: false,
       };
       POIS.push(entry);
       poiMap.set(pid, entry);
@@ -1479,7 +1775,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
       updateEditBar();
       renderExplore();
       renderNow();
-      showToast(`已新增点位：${short}`);
+      showToast(T.toastAddedPin(short));
     });
   }
 
@@ -1538,18 +1834,18 @@ const CHECKLIST = __CHECKLIST_JSON__;
     let mode = "taxi", label = "", tip = "";
     if (a.city && b.city && a.city !== b.city) {
       mode = "transit";
-      label = `跨城约 ${Math.round(roadKm)} km`;
-      tip = `跨城行程：${a.short} ↔ ${b.short}（建议使用城际交通接驳）。`;
+      label = T.crossCity(Math.round(roadKm));
+      tip = T.crossCityTip(a.short, b.short);
     } else if (roadKm < 1.3) {
       mode = "walk";
       const mins = Math.max(2, Math.round(roadKm / 0.075));
-      label = `步行约 ${mins} 分钟`;
-      tip = `直线约 ${Math.round(straight * 1000)}m，具体路况请点外部地图导航。`;
+      label = T.walkMin(mins);
+      tip = T.walkTip(Math.round(straight * 1000));
     } else {
       mode = "taxi";
       const mins = Math.max(4, Math.round(roadKm / 0.5 + 3));
-      label = `车程约 ${mins} 分钟`;
-      tip = `估算里程约 ${roadKm.toFixed(1)} km（实时路况以导航为准）。`;
+      label = T.driveMin(mins);
+      tip = T.driveTip(roadKm.toFixed(1));
     }
     return {
       id: `dyn_${idA}_${idB}`, pts: [idA, idB], bend: 0.14, dash: true,
@@ -1647,7 +1943,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
       el.classList.toggle("ep-b", isB);
       el.classList.toggle("visited", visitedSet.has(p.id));
       el.style.background = isA ? "#0F766E" : (isB ? "#B83B2A" : vis.color);
-      el.textContent = isA ? "起" : (isB ? "终" : vis.glyph);
+      el.textContent = isA ? T.startGlyph : (isB ? T.endGlyph : vis.glyph);
       el.style.transform = `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) translate(-50%, -50%) scale(${sc})`;
       const isImp = p.cat === "hotel" || isSel || isA || isB;
       const r = (isImp ? 15 : 11) * sc;
@@ -1667,7 +1963,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
     for (const { p, sx, sy, isSel, isA, isB } of visiblePois) {
       const important = isSel || isA || isB || p.cat === "hotel";
       if (!important && shownLabels >= maxLabels) continue;
-      const txt = isA ? `起 · ${p.short}` : (isB ? `终 · ${p.short}` : (p.cat === "hotel" ? (p.map_label || `★ ${p.short}`) : p.short));
+      const txt = isA ? T.startPrefix(p.short) : (isB ? T.endPrefix(p.short) : (p.cat === "hotel" ? (p.map_label || `★ ${p.short}`) : p.short));
       const fs = important ? 11.4 : 10.6;
       const lw = estLabelW(txt, fs) + ((p.cat === "food" || p.cat === "shop") ? 4 : 0);
       const lh = 18, off = important ? 16 : 13;
@@ -1817,8 +2113,8 @@ const CHECKLIST = __CHECKLIST_JSON__;
     if (!state.pickMode) { pb.classList.add("hidden"); return; }
     pb.classList.remove("hidden");
     document.getElementById("pickText").textContent = !state.routeA
-      ? "第 1 步：请点击地图上的起点"
-      : `起点「${poiMap.get(state.routeA)?.short}」· 第 2 步：点击终点`;
+      ? T.pick1
+      : T.pick2(poiMap.get(state.routeA)?.short || "");
   }
   function enterPickMode(prefillA = null) {
     state.pickMode = true; state.addPinMode = false;
@@ -1865,7 +2161,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
   function handlePinClick(pid) {
     if (state.pickMode) {
       if (!state.routeA) { state.routeA = pid; updatePickUI(); renderNow(); }
-      else if (pid === state.routeA) showToast("请选择另一个地点作为终点");
+      else if (pid === state.routeA) showToast(T.toastPickOther);
       else setABRoute(state.routeA, pid);
       return;
     }
@@ -1876,11 +2172,11 @@ const CHECKLIST = __CHECKLIST_JSON__;
   const btnSheetToggle = document.getElementById("btnSheetToggle");
   const btnSheetFull = document.getElementById("btnSheetFull");
   function updateSheetHint() {
-    let peekHint = "上拉看行程 / 必去列表";
-    if (["spot", "food", "shop", "avoid"].includes(state.cat)) peekHint = `上拉看 ${catSummaryText(state.cat)}（按近远排序）`;
-    else if (state.cat === "all") peekHint = `上拉看全部 ${POIS.length} 处地点`;
-    document.getElementById("sheetHint").textContent = state.sheet === "peek" ? peekHint : "下滑或点「收起」返回地图";
-    if (btnSheetToggle) btnSheetToggle.textContent = state.sheet === "peek" ? "展开 ▴" : "收起 ▾";
+    let peekHint = T.sheetPeek;
+    if (["spot", "food", "shop", "avoid"].includes(state.cat)) peekHint = T.sheetPeekCat(catSummaryText(state.cat));
+    else if (state.cat === "all") peekHint = T.sheetPeekAll(POIS.length);
+    document.getElementById("sheetHint").textContent = state.sheet === "peek" ? peekHint : T.sheetCollapse;
+    if (btnSheetToggle) btnSheetToggle.textContent = state.sheet === "peek" ? T.expand : T.collapse;
     if (btnSheetFull) btnSheetFull.classList.toggle("hidden", state.sheet !== "half");
   }
   function setSheet(mode) {
@@ -1986,31 +2282,33 @@ const CHECKLIST = __CHECKLIST_JSON__;
         ? (() => {
             const km = haversineKm(state.gps, p);
             const lbl = km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
-            return `<div class="pd-hotel" style="color:var(--teal);">📍 距当前位置约 ${lbl}</div>`;
+            return `<div class="pd-hotel" style="color:var(--teal);">${esc(T.gpsDist(lbl))}</div>`;
           })()
         : "";
       slot.innerHTML = `
         <article class="poi-detail" data-detail-id="${esc(p.id)}">
-          ${med ? `<div class="pd-img-wrap"><img class="pd-img" src="${med.src}" alt="${esc(med.cap)}" data-cap="${esc(med.cap)}"/><button class="pd-close" id="pdClose" aria-label="关闭详情">✕</button></div>` : ""}
+          ${med ? `<div class="pd-img-wrap"><img class="pd-img" src="${med.src}" alt="${esc(med.cap)}" data-cap="${esc(med.cap)}"/><button class="pd-close" id="pdClose" aria-label="${esc(T.close)}">✕</button></div>` : ""}
           <div class="pd-body">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
-              <span class="pd-badge${bCls}">${esc(p.badge || p.cat)}${isVis ? " · ✓ 已打卡" : ""}</span>
-              ${!med ? `<button class="hdr-close" id="pdClose" aria-label="关闭详情">✕</button>` : ""}
+              <span class="pd-badge${bCls}">${esc(p.badge || p.cat)}${isVis ? " · " + esc(T.visitedTag) : ""}</span>
+              ${!med ? `<button class="hdr-close" id="pdClose" aria-label="${esc(T.close)}">✕</button>` : ""}
             </div>
             <div class="pd-title">${esc(p.name)}</div>
             ${gpsDistHtml}
-            ${p.fromHotel ? `<div class="pd-hotel">交通：${esc(p.fromHotel)}</div>` : ""}
+            ${p.fromHotel ? `<div class="pd-hotel">${esc(T.traffic)}${esc(p.fromHotel)}</div>` : ""}
             ${p.desc ? `<p class="pd-desc">${esc(p.desc)}</p>` : ""}
             ${p.tips ? `<div class="pd-tip">${esc(p.tips)}</div>` : ""}
             <div class="pd-actions">
               <a class="pd-btn primary" href="${nav.url}" target="_blank" rel="noopener">${esc(nav.label)}</a>
               ${nav.altUrl ? `<a class="pd-btn" href="${nav.altUrl}" target="_blank" rel="noopener">${esc(nav.altLabel)}</a>` : ""}
-              <button class="pd-btn warn" id="btnRouteFromHere">查两点路线</button>
-              <button class="pd-btn${isVis ? " teal" : ""}" id="btnToggleVisited">${isVis ? "✓ 已打卡" : "标记已打卡"}</button>
-              <button class="pd-btn" id="btnCopyCoord">复制坐标</button>
-              ${p.note_section && CONFIG.has_notes_tab ? `<button class="pd-btn teal" id="btnJumpNote">查看攻略笔记</button>` : ""}
+              <button class="pd-btn warn" id="btnRouteFromHere">${esc(T.btnRouteFromHere)}</button>
+              <button class="pd-btn${isVis ? " teal" : ""}" id="btnToggleVisited">${esc(isVis ? T.btnVisited : T.btnMarkVisited)}</button>
+              <button class="pd-btn" id="btnSharePoi">${esc(T.btnShare)}</button>
+              <button class="pd-btn" id="btnCopyCoord">${esc(T.btnCopyCoord)}</button>
+              ${EDIT_MODE ? `<button class="pd-btn" id="btnEditPoiInfo">${esc(T.btnEditInfo)}</button>` : ""}
+              ${p.note_section && CONFIG.has_notes_tab ? `<button class="pd-btn teal" id="btnJumpNote">${esc(T.btnJumpNote)}</button>` : ""}
             </div>
-            <div class="pd-coords">${esc(PROV.crs)}：${p.lon.toFixed(5)}, ${p.lat.toFixed(5)}${p.approx ? "（参考定位 · 建议核对门牌或用 ?edit=1 拖拽）" : ""}</div>
+            <div class="pd-coords">${esc(PROV.crs)}：${p.lon.toFixed(5)}, ${p.lat.toFixed(5)}${p.approx ? esc(T.approxNote) : ""}</div>
           </div>
         </article>`;
       document.getElementById("pdClose").addEventListener("click", () => clearMapSelection());
@@ -2022,12 +2320,20 @@ const CHECKLIST = __CHECKLIST_JSON__;
         updatePanelSubtitle();
         renderExplore();
         renderNow();
-        showToast(visitedSet.has(p.id) ? `已打卡：${p.short}` : `已取消打卡：${p.short}`);
+        showToast(visitedSet.has(p.id) ? T.toastVisitedOn(p.short) : T.toastVisitedOff(p.short));
       });
+      document.getElementById("btnSharePoi").addEventListener("click", () => {
+        const base = location.protocol === "file:" ? location.href.split("#")[0] : (location.origin + location.pathname + location.search);
+        const link = `${base}#poi=${encodeURIComponent(p.id)}`;
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(() => showToast(T.toastCopiedLink)).catch(() => showToast(link));
+        else showToast(link);
+      });
+      const editInfoBtn = document.getElementById("btnEditPoiInfo");
+      if (editInfoBtn) editInfoBtn.addEventListener("click", () => openEditPoiModal(p.id));
       document.getElementById("btnCopyCoord").addEventListener("click", () => {
         const txt = `${p.lon},${p.lat}`;
-        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => showToast(`已复制坐标：${txt}`)).catch(() => showToast(`坐标：${txt}`));
-        else showToast(`坐标：${txt}`);
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => showToast(T.toastCopiedCoord(txt))).catch(() => showToast(T.toastCopiedCoord(txt)));
+        else showToast(T.toastCopiedCoord(txt));
       });
       const jBtn = document.getElementById("btnJumpNote");
       if (jBtn) jBtn.addEventListener("click", () => jumpToNote(p.note_section, p.note_query || ""));
@@ -2057,14 +2363,9 @@ const CHECKLIST = __CHECKLIST_JSON__;
     }
 
     const headNames = {
-      core: "必去地标与住宿",
-      spot: "全部景点（按距中心排序）",
-      food: "吃喝点位（按距中心排序）",
-      shop: "特产与文创",
-      avoid: "避坑 / 提醒",
-      all: "全部点位",
+      core: T.headCore, spot: T.headSpot, food: T.headFood, shop: T.headShop, avoid: T.headAvoid, all: T.headAll,
     };
-    document.getElementById("poiListHead").textContent = state.query ? "搜索结果" : (headNames[state.cat] || "当前显示点位");
+    document.getElementById("poiListHead").textContent = state.query ? T.headSearch : (headNames[state.cat] || T.headCore);
     const camPt = { lon: lonOf(state.cx), lat: latOf(state.cy) };
     const list = POIS.filter(p => {
       if (!isPoiShown(p)) return false;
@@ -2097,7 +2398,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
       legEl.classList.add("hidden");
     }
 
-    document.getElementById("poiCount").textContent = `${list.length} 处`;
+    document.getElementById("poiCount").textContent = T.countUnit(list.length);
     document.getElementById("poiList").innerHTML = list.map(p => {
       const vis = getPoiVisual(p);
       const isVis = visitedSet.has(p.id);
@@ -2224,7 +2525,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
             ${r.tip ? `<div class="rt-tip">${esc(r.tip)}</div>` : ""}
           </div>`;
         }).join("")
-      : `<div style="font-size:12px;color:var(--ink-soft);">暂无预设路线；可使用「查路线」在地图上任选两点。</div>`;
+      : `<div style="font-size:12px;color:var(--ink-soft);">${esc(T.noRoutes)}</div>`;
     document.querySelectorAll("#routeList .rt-item").forEach(el => el.addEventListener("click", () => {
       if (isMobile()) setSheet("peek");
       selectRoute(el.dataset.rid);
@@ -2293,8 +2594,8 @@ const CHECKLIST = __CHECKLIST_JSON__;
   });
   document.getElementById("btnReset").addEventListener("click", () => doJump(state.lastJump));
   document.getElementById("btnLocate").addEventListener("click", () => {
-    if (!navigator.geolocation) { showToast("当前浏览器不支持地理定位"); return; }
-    showToast("正在获取当前 GPS 位置…");
+    if (!navigator.geolocation) { showToast(T.toastNoGeo); return; }
+    showToast(T.toastLocating);
     navigator.geolocation.getCurrentPosition(pos => {
       let lon = pos.coords.longitude, lat = pos.coords.latitude;
       if (PROV.crs === "GCJ-02") [lon, lat] = wgs84ToGcj02(lon, lat);
@@ -2304,13 +2605,13 @@ const CHECKLIST = __CHECKLIST_JSON__;
       renderExplore();
       if (inBounds) {
         flyTo(lon, lat, Math.max(state.z, 14.8), false, true);
-        showToast(`已定位（误差约 ${Math.round(state.gps.acc)}m）`);
+        showToast(T.toastLocated(Math.round(state.gps.acc)));
       } else {
         renderNow();
-        showToast("当前位置在本地图范围之外，已记录距离参考");
+        showToast(T.toastOutBounds);
       }
     }, err => {
-      showToast(`定位失败：${err.message || "请检查位置权限"}`);
+      showToast(T.toastGeoErr(err.message || "permission denied"));
     }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 });
   });
 
@@ -2461,7 +2762,7 @@ const CHECKLIST = __CHECKLIST_JSON__;
           d.querySelector(".lp-b").innerHTML = nh; total += c;
           d.classList.toggle("hidden", c === 0); if (c > 0) d.open = true;
         });
-        document.getElementById("notesStat").textContent = total ? `找到 ${total} 处匹配` : "无匹配结果";
+        document.getElementById("notesStat").textContent = total ? T.matchStat(total) : T.noMatch;
       }, 150);
     });
     document.getElementById("notesOpenAll").addEventListener("click", () => noteAccs.forEach(d => { if (!d.classList.contains("hidden")) d.open = true; }));
@@ -2493,8 +2794,8 @@ const CHECKLIST = __CHECKLIST_JSON__;
     ).join("");
   }
   const credits = [
-    `坐标体系与底图：${PROV.attribution || PROV.name}`,
-    "引擎：TripAtlas 单文件离线交互地图（支持 URL 后加 ?edit=1 拖拽校准）",
+    T.creditProv(PROV.attribution || PROV.name),
+    T.creditEngine,
     ...(CONFIG.credits || []),
   ];
   document.getElementById("creditsList").innerHTML = credits.map(x => `<li>${esc(x)}</li>`).join("");
@@ -2566,7 +2867,9 @@ const CHECKLIST = __CHECKLIST_JSON__;
     switchDTab: (t) => switchDTab(t),
     jumpNote: (sec, q = "") => jumpToNote(sec, q),
     isEditMode: () => EDIT_MODE,
+    getLang: () => LANG,
     getEditPatch: () => ({ trip_id: CONFIG.id, crs: PROV.crs, updated: editPatch.updated, added: editPatch.added }),
+    editPoiFields: (id, fields) => applyPoiMetaEdit(id, fields),
     wgs84ToGcj02: (lon, lat) => wgs84ToGcj02(lon, lat),
     setMockGps: (lon, lat, acc = 25) => {
       state.gps = { lon: Number(lon), lat: Number(lat), acc: Number(acc) };
@@ -2604,6 +2907,18 @@ const CHECKLIST = __CHECKLIST_JSON__;
   renderExplore();
   renderRoutesList();
   doJump(defView.id, true);
+
+  // Shareable hash deep-links: #poi=<id>&cat=<cat>&view=<id>
+  try {
+    const rawHash = location.hash.replace(/^#/, "");
+    if (rawHash && rawHash !== "edit") {
+      const hp = new URLSearchParams(rawHash);
+      const hv = hp.get("view"), hc = hp.get("cat"), hpoi = hp.get("poi");
+      if (hv && VIEWS.has(hv)) doJump(hv, true);
+      if (hc && ["core", "spot", "food", "shop", "avoid", "all"].includes(hc)) setCat(hc, { noAutoZoom: true, instant: true });
+      if (hpoi && poiMap.has(hpoi)) selectPoi(hpoi, true);
+    }
+  } catch (_) {}
 })();
 </script>
 </body>

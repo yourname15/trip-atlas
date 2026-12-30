@@ -16,6 +16,7 @@ from .geocode import geocode_trip
 from .interop import export_geojson, export_gpx, import_csv
 from .loader import load_trip
 from .patch import apply_patch
+from .server import serve_trip
 from .site import build_site
 from .tiles import render_cal_grid
 
@@ -188,6 +189,16 @@ def _cmd_site(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_serve(args: argparse.Namespace) -> int:
+    return serve_trip(
+        trip_dir=args.trip_dir,
+        port=int(args.port),
+        with_plates=bool(args.with_plates),
+        cache_dir=args.cache_dir or None,
+        open_browser=not bool(args.no_open),
+    )
+
+
 def _cmd_doctor(_args: argparse.Namespace) -> int:
     checks = {
         "python": sys.version.split()[0],
@@ -266,6 +277,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_site.add_argument("--with-plates", action="store_true", help="Bake offline tile plates into gallery demos.")
     p_site.add_argument("--cache-dir", default="")
     p_site.set_defaults(func=_cmd_site)
+
+    p_srv = sub.add_parser("serve", help="Run a localhost live-rebuild dev server with YAML save.")
+    p_srv.add_argument("trip_dir")
+    p_srv.add_argument("--port", type=int, default=8080)
+    p_srv.add_argument("--with-plates", action="store_true")
+    p_srv.add_argument("--cache-dir", default="")
+    p_srv.add_argument("--no-open", action="store_true")
+    p_srv.set_defaults(func=_cmd_serve)
 
     p_doc = sub.add_parser("doctor", help="Check local runtime environment and dependencies.")
     p_doc.set_defaults(func=_cmd_doctor)
