@@ -1,0 +1,169 @@
+id: paris-demo
+title: Paris Walkable Atlas (OSM · EN)
+subtitle: TripAtlas OpenStreetMap Sample · Native English UI (WGS-84)
+provider: osm
+lang: en
+input_crs: WGS-84
+default_view: seine
+notes_tab_label: Guide Notes
+search_placeholder: Search sights, cafes, markets...
+notes_search_placeholder: Search Paris guide notes...
+cities:
+  - id: paris
+    name: Paris
+    home_poi: pa_marais_stay
+views:
+  - id: seine
+    label: Seine
+    lon: 2.3330
+    lat: 48.8580
+    z: 13.4
+  - id: montmartre
+    label: Montmartre
+    lon: 2.3431
+    lat: 48.8867
+    z: 14.5
+  - id: all
+    label: All
+    lon: 2.3320
+    lat: 48.8670
+    z: 12.6
+plates:
+  - id: overview
+    bbox: [2.275, 48.832, 2.385, 48.902]
+    z: 12
+    min_z: 0.0
+    max_dim: 1200
+    quality: 82
+  - id: seine
+    bbox: [2.288, 48.842, 2.368, 48.872]
+    z: 14
+    min_z: 12.6
+    max_dim: 1800
+    quality: 84
+  - id: montmartre
+    bbox: [2.330, 48.879, 2.356, 48.894]
+    z: 15
+    min_z: 13.5
+    max_dim: 1300
+    quality: 82
+routes:
+  - id: r_pa_louvre
+    pts: [pa_marais_stay, pa_louvre]
+    mode: walk
+    label: Walk ~22 min
+    dist: 1.7km
+    city: paris
+    days: [1]
+    tip: Stroll west along Rue de Rivoli straight to the glass pyramid.
+    bend: 0.1
+  - id: r_pa_notredame_lux
+    pts: [pa_notredame, pa_shakespeare, pa_luxembourg]
+    mode: walk
+    label: Walk ~20 min
+    dist: 1.5km
+    city: paris
+    days: [1]
+    tip: Classic Left Bank loop crossing Petit-Pont into the Latin Quarter.
+    bend: 0.08
+  - id: r_pa_eiffel
+    pts: [pa_orsay, pa_eiffel]
+    mode: walk
+    label: Riverside walk ~30 min
+    dist: 2.4km
+    city: paris
+    days: [2]
+    tip: Flat promenade along the Left Bank of the Seine (or RER C 2 stops).
+    bend: -0.12
+  - id: r_pa_montmartre
+    pts: [pa_marais_stay, pa_sacre_coeur]
+    mode: transit
+    label: Metro ~25 min
+    dist: 4.1km
+    city: paris
+    days: [2]
+    tip: Line 4 or Line 12 north; take the funicular if skipping hilltop steps.
+    bend: 0.14
+    dash: true
+days:
+  - id: 1
+    label: D1 Historic Core
+    view: seine
+    title: Day 1 · Le Marais, Louvre & Left Bank
+    sub: Walkable loop connecting right and left banks along the Seine
+    items:
+      - time: "09:00"
+        title: Louvre Museum
+        sub: Book the first timed entry slot at the Pyramid
+        poi: pa_louvre
+      - time: "12:30"
+        title: Marché des Enfants Rouges
+        sub: Historic covered market lunch in Le Marais
+        poi: pa_enfants_rouges
+      - time: "14:30"
+        title: Notre-Dame & Bookshop
+        sub: Riverfront island walk past Shakespeare and Company
+        poi: pa_notredame
+      - time: "16:30"
+        title: Jardin du Luxembourg
+        sub: Late afternoon chairs around the central basin
+        poi: pa_luxembourg
+  - id: 2
+    label: D2 Museums & Hilltop
+    view: all
+    title: Day 2 · Orsay, Eiffel Tower & Montmartre
+    sub: Morning riverbanks followed by sunset over Paris from Sacré-Cœur
+    items:
+      - time: "09:30"
+        title: Musée d'Orsay
+        sub: Impressionist collection inside a former rail hall
+        poi: pa_orsay
+      - time: "12:30"
+        title: Rue Cler Market Street
+        sub: Pedestrian market lane near Champ de Mars
+        poi: pa_rue_cler
+      - time: "14:30"
+        title: Eiffel Tower
+        sub: Iconic iron landmark along the Seine
+        poi: pa_eiffel
+      - time: "17:00"
+        title: Sacré-Cœur (Montmartre)
+        sub: Sweeping golden-hour view over the rooftops
+        poi: pa_sacre_coeur
+notes:
+  - id: paris_guide
+    title: Paris Walking & Metro Notes
+    meta: Original OSM · EN sample
+    note: Coordinates are stored natively in WGS-84 on OpenStreetMap tiles with a 100% English interface.
+    file: notes/01-paris.md
+trivia:
+  - title: Arrondissement Spiral
+    body: Paris numbers its 20 districts in a clockwise snail shell starting at the Louvre (1st) and spiraling outward.
+  - title: Haussmann Sightlines
+    body: Wide boulevards carved in the 19th century aligned facades and monuments to create sweeping axial views across the city.
+compare_tables:
+  - title: Neighborhood Quick Guide
+    headers: [Area, Vibe, Access]
+    rows:
+      - [Le Marais, Historic alleys & cafes, Metro Line 1 / 11]
+      - [Left Bank, Bookshops & gardens, Walk / RER C]
+      - [Montmartre, Hilltop basilica & views, Metro Line 2 / 12]
+callouts:
+  - title: Full English + OpenStreetMap Demo
+    tone: info
+    body: "Setting provider: osm and lang: en switches every button, drawer tab, toast, and editor dialog into English with zero frontend code changes."
+checklist:
+  - Reserve timed tickets for Louvre & Musée d'Orsay ahead
+  - Keep a digital or physical transit card (Navigo) ready
+  - Save the standalone offline HTML file before boarding
+  - Append ?edit=1 to test live coordinate dragging & metadata edits
+  - Wear comfortable walking shoes for riverside cobblestones
+sources:
+  - tag: Official
+    title: Paris je t'aime Tourist Office
+    url: https://parisjetaime.com/eng/
+  - tag: Transit
+    title: RATP Paris Metro Guide
+    url: https://www.ratp.fr/en
+credits:
+  - "Original MIT-licensed English sample created for TripAtlas v0.3.0."

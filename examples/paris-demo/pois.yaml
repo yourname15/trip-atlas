@@ -1,0 +1,161 @@
+- id: pa_marais_stay
+  name: Le Marais Anchor (Public Landmark)
+  short: Le Marais
+  map_label: "★ Le Marais"
+  city: paris
+  cat: hotel
+  lon: 2.3574
+  lat: 48.8590
+  badge: Stay Anchor
+  from_hotel: Starting point
+  desc: Public neighborhood anchor in central Le Marais used to calculate walking and transit legs on OSM WGS-84 tiles.
+  tips: Replace with your real accommodation inside gitignored trips/local/.
+  pri: 100
+- id: pa_louvre
+  name: Louvre Museum
+  short: Louvre
+  city: paris
+  cat: spot
+  lon: 2.3376
+  lat: 48.8606
+  badge: World Museum
+  from_hotel: Walk ~22 min
+  desc: Former royal palace housing classical sculptures and paintings centered around the glass Pyramid courtyard.
+  tips: Enter early via Carrousel or pre-booked Pyramid slot.
+  pri: 94
+  note_section: paris_guide
+  note_query: Louvre Museum
+- id: pa_eiffel
+  name: Eiffel Tower
+  short: Eiffel Tower
+  city: paris
+  cat: spot
+  lon: 2.2945
+  lat: 48.8584
+  badge: Landmark
+  from_hotel: Metro / Taxi ~25 min
+  desc: Iconic iron lattice tower rising beside Champ de Mars and the Seine embankment.
+  tips: Best classic framing is from Trocadéro terrace across the river.
+  pri: 95
+  note_section: paris_guide
+  note_query: Eiffel Tower
+- id: pa_orsay
+  name: Musée d'Orsay
+  short: Orsay
+  city: paris
+  cat: spot
+  lon: 2.3266
+  lat: 48.8600
+  badge: Impressionist Art
+  from_hotel: Walk ~28 min
+  desc: Luminous Beaux-Arts railway station transformed into a premier museum of 19th-century art.
+  tips: Check the fifth-floor clock window overlooking Montmartre.
+  pri: 90
+  note_section: paris_guide
+  note_query: Orsay
+- id: pa_notredame
+  name: Notre-Dame Cathedral
+  short: Notre-Dame
+  city: paris
+  cat: spot
+  lon: 2.3499
+  lat: 48.8530
+  badge: Gothic Cathedral
+  from_hotel: Walk ~12 min
+  desc: Historic Gothic cathedral anchoring Île de la Cité along the Seine.
+  tips: Combine with a quiet riverfront stroll toward Saint-Germain.
+  pri: 92
+  note_section: paris_guide
+  note_query: Notre-Dame
+- id: pa_sacre_coeur
+  name: Sacré-Cœur Basilica (Montmartre)
+  short: Sacré-Cœur
+  city: paris
+  cat: spot
+  lon: 2.3431
+  lat: 48.8867
+  badge: Hilltop View
+  from_hotel: Metro ~25 min
+  desc: White-domed basilica crowning Montmartre hill with panoramic sunset views over Paris.
+  tips: Watch your pockets on the busy lower steps and plaza.
+  pri: 90
+  note_section: paris_guide
+  note_query: Sacré-Cœur
+- id: pa_luxembourg
+  name: Jardin du Luxembourg
+  short: Luxembourg
+  city: paris
+  cat: spot
+  lon: 2.3372
+  lat: 48.8462
+  badge: Historic Garden
+  from_hotel: Walk ~25 min
+  desc: Graceful formal park with tree-lined promenades, Medici Fountain, and green metal chairs.
+  tips: Ideal midday picnic or reading break on the Left Bank.
+  pri: 80
+- id: pa_enfants_rouges
+  name: Marché des Enfants Rouges
+  short: Enfants Rouges
+  city: paris
+  cat: food
+  sub_type: snack
+  top_pick: true
+  lon: 2.3620
+  lat: 48.8628
+  badge: Covered Market
+  from_hotel: Walk ~7 min
+  desc: Paris's oldest covered market (1615), packed with casual lunch counters and fresh produce.
+  tips: Arrive before 12:15 for shorter queues.
+  pri: 74
+- id: pa_cafe_flore
+  name: Café de Flore Quarter
+  short: Saint-Germain
+  city: paris
+  cat: food
+  sub_type: cafe
+  lon: 2.3326
+  lat: 48.8540
+  badge: Historic Cafe
+  from_hotel: Walk ~24 min
+  desc: Classic Left Bank sidewalk café district steeped in literary history.
+  tips: Morning espresso outside is calmer than peak afternoon hours.
+  pri: 68
+- id: pa_rue_cler
+  name: Rue Cler Market Street
+  short: Rue Cler
+  city: paris
+  cat: food
+  sub_type: meal
+  lon: 2.3065
+  lat: 48.8568
+  badge: Market Street
+  from_hotel: Metro / Walk ~25 min
+  desc: Pedestrian cobblestone lane lined with bakeries, cheese shops, and casual bistros.
+  tips: Great stop between Orsay and Eiffel Tower.
+  pri: 66
+- id: pa_shakespeare
+  name: Shakespeare and Company
+  short: Bookshop
+  city: paris
+  cat: shop
+  sub_type: craft
+  top_pick: true
+  lon: 2.3471
+  lat: 48.8525
+  badge: Iconic Bookshop
+  from_hotel: Walk ~15 min
+  desc: Storied English-language independent bookshop facing Notre-Dame across the river.
+  tips: Ask for the shop's vintage ink stamp inside your book.
+  pri: 70
+- id: pa_gare_du_nord
+  name: Gare du Nord Rail Hub
+  short: Gare du Nord
+  city: paris
+  cat: transit
+  lon: 2.3553
+  lat: 48.8809
+  badge: Rail Hub
+  from_hotel: Metro ~15 min
+  desc: Major international rail terminal serving Eurostar, Thalys, TGV, and RER B airport links.
+  tips: Allow extra time for Eurostar border controls.
+  pri: 76
